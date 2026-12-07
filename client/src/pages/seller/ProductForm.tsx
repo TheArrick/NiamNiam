@@ -294,7 +294,7 @@ export function ProductForm() {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: 600,
                     color: 'var(--texto-2)',
                     gap: 4,
@@ -458,7 +458,7 @@ export function ProductForm() {
         <div className="card stack">
           <div className="between">
             <div>
-              <b style={{ fontSize: 14 }}>Anticipación para encargos</b>
+              <b style={{ fontSize: 15 }}>Anticipación para encargos</b>
               <p className="hint">
                 Todos tus productos se pueden encargar. El cliente lo pide con{' '}
                 {form.leadDays}{' '}
@@ -476,7 +476,7 @@ export function ProductForm() {
           <hr className="sep" />
           <label className="between" style={{ cursor: 'pointer' }}>
             <span>
-              <b style={{ fontSize: 14 }}>También lo tengo listo en tienda</b>
+              <b style={{ fontSize: 15 }}>También lo tengo listo en tienda</b>
               <span className="hint" style={{ display: 'block' }}>
                 Para vender el mismo día, con unidades por día
               </span>
@@ -494,7 +494,7 @@ export function ProductForm() {
           {form.ready ? (
             <div className="between">
               <div>
-                <b style={{ fontSize: 14 }}>Unidades listas por día</b>
+                <b style={{ fontSize: 15 }}>Unidades listas por día</b>
                 <p className="hint">Lo cambias por fecha en Stock.</p>
               </div>
               <Stepper
@@ -534,7 +534,7 @@ export function ProductForm() {
 
         <label className="between" style={{ cursor: 'pointer' }}>
           <span>
-            <b style={{ fontSize: 14 }}>Mostrar en Recomendados</b>
+            <b style={{ fontSize: 15 }}>Mostrar en Recomendados</b>
             <span className="hint" style={{ display: 'block' }}>
               Aparece arriba en tu negocio
             </span>

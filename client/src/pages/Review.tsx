@@ -92,8 +92,16 @@ export function Review() {
               <span className="num">{bs(item.qty * item.price)}</span>
             </div>
           ))}
+          {cart.mode === 'delivery' ? (
+            <div className="li">
+              <span className="grow">Envío</span>
+              <span className="muted">Costo a coordinar por WhatsApp</span>
+            </div>
+          ) : null}
           <div className="li">
-            <b className="grow">Total</b>
+            <b className="grow">
+              {cart.mode === 'delivery' ? 'Total sin envío' : 'Total'}
+            </b>
             <b className="num">{bs(subtotal)}</b>
           </div>
         </div>
@@ -115,7 +123,7 @@ export function Review() {
                 }${pickup ? ` · ${pickup.address}` : ''}`
               : `Envío a ${
                   address?.name ? `${address.name}: ` : ''
-                }${address?.address || 'dirección por confirmar'} · costo a coordinar`}
+                }${address?.address || 'dirección por confirmar'}`}
           </div>
           <div className="meta" style={{ color: 'var(--texto)' }}>
             <Icon name="cal" />

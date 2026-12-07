@@ -3,13 +3,13 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { Header } from '../components/Chrome';
 import { Icon } from '../components/Icon';
 import { MapPicker } from '../components/MapPicker';
-import { Empty, ErrorBanner, Field, Sheet } from '../components/UI';
+import { Alert, Empty, ErrorBanner, Field, Sheet } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { ANAMES } from '../lib/constants';
-import { addrFromPin } from '../lib/map';
+import { addrFromPin, pinFromCoords } from '../lib/map';
 import { useFetch } from '../lib/useFetch';
 
 export function AddressEditor() {
@@ -38,6 +38,26 @@ export function AddressEditor() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [initial, setInitial] = useState({ pin: [50, 46], name: '', reference: '' });
+  const [locating, setLocating] = useState(false);
+  const [locNote, setLocNote] = useState<{ kind: string; text: string } | null>(null);
+
+  const dirty =
+    pin[0] !== initial.pin[0] ||
+    pin[1] !== initial.pin[1] ||
+    name !== initial.name ||
+    reference !== initial.reference;
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   useEffect(() => {
     if (seller) {
@@ -48,11 +68,17 @@ export function AddressEditor() {
         setName(editing.name || '');
         setCustomName(false);
         setReference(editing.reference || '');
+        setInitial({
+          pin: editing.pin || [50, 46],
+          name: editing.name || '',
+          reference: editing.reference || '',
+        });
       } else {
         setPin([50, 46]);
         setAddress(addrFromPin([50, 46]));
         setName('');
         setReference('');
+        setInitial({ pin: [50, 46], name: '', reference: '' });
       }
       return;
     }
@@ -64,6 +90,11 @@ export function AddressEditor() {
         Boolean(editing.name) && !ANAMES.includes(String(editing.name))
       );
       setReference(editing.reference || '');
+      setInitial({
+        pin: editing.pin || [50, 46],
+        name: editing.name || '',
+        reference: editing.reference || '',
+      });
     }
   }, [seller, business?.id, editing?.id]);
 
@@ -101,6 +132,57 @@ export function AddressEditor() {
     : seller
     ? 'Editar sucursal'
     : 'Editar dirección';
+
+  const leave = () => {
+    if (dirty && !saving) setConfirmLeave(true);
+    else navigate(-1);
+  };
+
+  const locateMe = () => {
+    if (!navigator.geolocation) {
+      setLocNote({
+        kind: 'w',
+        text: 'Tu navegador no permite usar la ubicación. Toca el mapa para marcarla.',
+      });
+      return;
+    }
+    setLocating(true);
+    setLocNote(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { pin: next, inside } = pinFromCoords(
+          position.coords.latitude,
+          position.coords.longitude
+        );
+        setPin(next);
+        setAddress(addrFromPin(next));
+        setErrors((previous) => ({ ...previous, address: '' }));
+        setLocNote(
+          inside
+            ? {
+                kind: 's',
+                text: 'Marcamos tu ubicación actual. Si no es exacta, toca el mapa para ajustarla.',
+              }
+            : {
+                kind: 'w',
+                text: 'Estás fuera de la zona del mapa: te marcamos en el punto más cercano. Toca el mapa para ajustarla.',
+              }
+        );
+        setLocating(false);
+      },
+      (err) => {
+        setLocNote({
+          kind: 'w',
+          text:
+            err.code === err.PERMISSION_DENIED
+              ? 'No diste permiso para usar tu ubicación. Puedes tocar el mapa para marcarla.'
+              : 'No pudimos obtener tu ubicación. Inténtalo otra vez o toca el mapa para marcarla.',
+        });
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
 
   const save = async () => {
     const next: Record<string, string> = {};
@@ -205,9 +287,19 @@ export function AddressEditor() {
 
   return (
     <div className="scr">
-      <Header title={title} />
+      <Header title={title} onBack={leave} />
       <div className="content">
         <ErrorBanner error={errors.form} />
+        <button
+          type="button"
+          className="btn btn-s"
+          onClick={locateMe}
+          disabled={locating}
+        >
+          <Icon name="pin" />
+          {locating ? 'Buscando tu ubicación…' : 'Usar mi ubicación actual'}
+        </button>
+        {locNote ? <Alert kind={locNote.kind} title={locNote.text} /> : null}
         <Field
           label={seller ? 'Toca el mapa en la puerta de tu local' : 'Toca el mapa en tu puerta'}
           error={errors.address}
@@ -323,7 +415,7 @@ export function AddressEditor() {
       </div>
 
       <div className="footer">
-        <button className="btn btn-s" onClick={() => navigate(-1)}>
+        <button className="btn btn-s" onClick={leave}>
           Cancelar
         </button>
         <button
@@ -334,6 +426,38 @@ export function AddressEditor() {
           {saving ? 'Guardando…' : 'Guardar'}
         </button>
       </div>
+
+      {confirmLeave ? (
+        <Sheet
+          title="¿Salir sin guardar?"
+          onClose={() => setConfirmLeave(false)}
+          footer={
+            <>
+              <button
+                className="btn btn-do"
+                onClick={() => {
+                  setConfirmLeave(false);
+                  navigate(-1);
+                }}
+              >
+                Salir sin guardar
+              </button>
+              <button
+                className="btn btn-p"
+                onClick={() => setConfirmLeave(false)}
+              >
+                Seguir editando
+              </button>
+            </>
+          }
+        >
+          <p className="muted" style={{ color: 'var(--texto)', fontSize: 16 }}>
+            {seller
+              ? 'Perderás la ubicación y los datos que cambiaste en esta sucursal.'
+              : 'Perderás la ubicación y los datos que marcaste en esta dirección.'}
+          </p>
+        </Sheet>
+      ) : null}
 
       {confirmDelete ? (
         <Sheet

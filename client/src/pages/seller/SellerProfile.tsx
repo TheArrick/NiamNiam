@@ -36,7 +36,7 @@ export function SellerProfile() {
   const [copied, setCopied] = useState(false);
 
   const shareUrl = business
-    ? `${window.location.origin}/negocio/${business.slug}`
+    ? `${window.location.origin}${import.meta.env.BASE_URL}negocio/${business.slug}`
     : '';
   const shareMessage = business
     ? `¡Hola! Mira el catálogo de ${business.name} en Ñam Ñam y haz tu pedido aquí: ${shareUrl}`

@@ -11,6 +11,24 @@ const STREETS_V = [
   [80, 'Calle Oruro'],
 ];
 
+// El mapa es una ilustración del centro de Cochabamba. Para "Usar mi ubicación
+// actual" convertimos latitud/longitud a una posición del mapa (en %), dentro de
+// este recuadro aproximado; si la persona está fuera, la ubicamos en el borde.
+const MAP_BOUNDS = {
+  north: -17.3870,
+  south: -17.4000,
+  west: -66.1650,
+  east: -66.1490,
+};
+
+export function pinFromCoords(lat: number, lng: number) {
+  const x = ((lng - MAP_BOUNDS.west) / (MAP_BOUNDS.east - MAP_BOUNDS.west)) * 100;
+  const y = ((MAP_BOUNDS.north - lat) / (MAP_BOUNDS.north - MAP_BOUNDS.south)) * 100;
+  const inside = x >= 0 && x <= 100 && y >= 0 && y <= 100;
+  const pin = [x, y].map((value) => Math.round(Math.min(98, Math.max(2, value))));
+  return { pin, inside };
+}
+
 export function addrFromPin(pin = [50, 46]) {
   const x = pin[0];
   const y = pin[1] * 0.62;

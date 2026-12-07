@@ -167,9 +167,12 @@ function Frame() {
   );
 }
 
+// En GitHub Pages la app vive en /<repo>/; BASE_URL lo define Vite según VITE_BASE.
+const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+
 export function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <AuthProvider>
         <CartProvider>
           <ToastProvider>

@@ -61,19 +61,42 @@ export function Profile() {
     }
   };
 
-  const toggleAllergy = async (allergy: string) => {
-    const current = user?.allergies || [];
-    const next = current.includes(allergy)
-      ? current.filter((item) => item !== allergy)
-      : [...current, allergy];
+  const savedAllergies: string[] = user?.allergies || [];
+  const [allergies, setAllergies] = useState<string[]>(savedAllergies);
+  const [allergyState, setAllergyState] = useState<
+    'idle' | 'saving' | 'saved' | 'error'
+  >('idle');
+  const allergiesDirty =
+    allergies.length !== savedAllergies.length ||
+    allergies.some((item) => !savedAllergies.includes(item));
+
+  const toggleAllergy = (allergy: string) => {
+    setAllergies((current) =>
+      current.includes(allergy)
+        ? current.filter((item) => item !== allergy)
+        : [...current, allergy]
+    );
+    setAllergyState('idle');
+  };
+
+  const saveAllergies = async () => {
+    setAllergyState('saving');
     try {
       const data = await api('/users/me', {
         method: 'PATCH',
-        body: { allergies: next },
+        body: { allergies },
       });
       setUser(data.user);
+      setAllergies(data.user.allergies || []);
+      setAllergyState('saved');
+      toast(
+        allergies.length
+          ? `Guardaste tus alergias: ${allergies.join(', ')}.`
+          : 'Guardaste que no tienes alergias.'
+      );
     } catch (err: any) {
-      toast(err.message || 'No pudimos guardar tus alergias.');
+      setAllergyState('error');
+      toast(err.message || 'No pudimos guardar tus alergias.', { kind: 'error' });
     }
   };
 
@@ -201,11 +224,12 @@ export function Profile() {
             Mis alergias
           </h2>
           <p className="muted">
-            Te avisamos si un producto contiene algo de esto.
+            Marca lo que no puedes comer y toca “Guardar alergias”. Te avisamos
+            si un producto contiene algo de esto.
           </p>
           <div className="chips">
             {ALERGENOS.map((allergy) => {
-              const active = (user?.allergies || []).includes(allergy);
+              const active = allergies.includes(allergy);
               return (
                 <button
                   type="button"
@@ -220,6 +244,25 @@ export function Profile() {
               );
             })}
           </div>
+          {allergiesDirty ? (
+            <p className="hint" style={{ color: 'var(--aviso)' }}>
+              <Icon name="alert" />
+              Tienes cambios sin guardar.
+            </p>
+          ) : allergyState === 'saved' ? (
+            <p className="hint" style={{ color: 'var(--exito)' }} role="status">
+              <Icon name="check" />
+              Alergias guardadas.
+            </p>
+          ) : null}
+          <button
+            type="button"
+            className="btn btn-p"
+            onClick={saveAllergies}
+            disabled={!allergiesDirty || allergyState === 'saving'}
+          >
+            {allergyState === 'saving' ? 'Guardando…' : 'Guardar alergias'}
+          </button>
         </div>
 
         <hr className="sep" />

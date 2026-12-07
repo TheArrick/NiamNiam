@@ -154,7 +154,43 @@ export function SellerHours() {
     });
     setExceptions(next);
     setSheet(false);
-    toast('Agregaste el día especial.');
+    const affected = draftImpact(draft.iso, draft.open, draft.hours).affected;
+    toast(
+      affected.length
+        ? `Agregaste el día especial. Avisa a ${affected.length} ${
+            affected.length === 1 ? 'cliente' : 'clientes'
+          } por WhatsApp y toca “Guardar cambios”.`
+        : 'Agregaste el día especial. Toca “Guardar cambios” para aplicarlo.'
+    );
+  };
+
+  // Pedidos activos de una fecha y cuáles quedan fuera si se cierra o se
+  // cambia el horario de ese día.
+  const draftImpact = (
+    iso: string | null,
+    open: boolean,
+    hours: [string, string]
+  ) => {
+    const dayOrders = iso
+      ? orders.filter(
+          (order: any) => order.date === iso && ACTIVE.includes(order.status)
+        )
+      : [];
+    const affected = open
+      ? dayOrders.filter(
+          (order: any) =>
+            toMin(order.time) < toMin(hours[0]) ||
+            toMin(order.time) >= toMin(hours[1])
+        )
+      : dayOrders;
+    return {
+      dayOrders,
+      affected,
+      pending: affected.filter((order: any) => order.status === 'pendiente')
+        .length,
+      accepted: affected.filter((order: any) => order.status !== 'pendiente')
+        .length,
+    };
   };
 
   const removeException = (iso: string) => {
@@ -223,6 +259,9 @@ export function SellerHours() {
   const draftNormal = draft.iso
     ? week[String(dayOf(draft.iso).getDay())]
     : null;
+  const impact = draftImpact(draft.iso, draft.open, draft.hours);
+  const plural = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`;
 
   return (
     <div className="scr">
@@ -374,9 +413,10 @@ export function SellerHours() {
           </button>
         </div>
 
-        <Alert kind="i" title="Los pedidos ya aceptados no se cancelan">
-          Si cierras un día con pedidos, avísales a tus clientes por WhatsApp para
-          coordinarlo.
+        <Alert kind="i" title="¿Qué pasa con los pedidos si cierras un día?">
+          No se cancelan solos. Los pendientes puedes rechazarlos desde Pedidos
+          (si no respondes, vencen en 24 horas). A los aceptados avísales por
+          WhatsApp para cambiar la fecha o cancelar.
         </Alert>
       </div>
 
@@ -417,7 +457,11 @@ export function SellerHours() {
                 onClick={saveException}
                 disabled={!draft.iso}
               >
-                Guardar día
+                {!draft.open && impact.affected.length
+                  ? `Cerrar igual (${plural(impact.affected.length, 'pedido', 'pedidos')})`
+                  : !draft.open
+                  ? 'Cerrar ese día'
+                  : 'Guardar día'}
               </button>
             </>
           }
@@ -523,6 +567,44 @@ export function SellerHours() {
                   <Icon name="alert" />
                   La hora de cierre debe ser después de la de apertura.
                 </p>
+              ) : null}
+              {impact.affected.length ? (
+                <Alert
+                  kind="w"
+                  title={
+                    draft.open
+                      ? `${plural(impact.affected.length, 'pedido queda', 'pedidos quedan')} fuera de este horario`
+                      : `Tienes ${plural(impact.affected.length, 'pedido', 'pedidos')} para ese día`
+                  }
+                >
+                  <ul style={{ margin: '4px 0 0', paddingLeft: 18, display: 'grid', gap: 4 }}>
+                    <li>
+                      No se cancelan solos: seguirán en tu lista de pedidos.
+                    </li>
+                    {impact.pending ? (
+                      <li>
+                        {plural(impact.pending, 'está pendiente', 'están pendientes')}:
+                        recházalos desde Pedidos o vencerán en 24 horas.
+                      </li>
+                    ) : null}
+                    {impact.accepted ? (
+                      <li>
+                        {plural(impact.accepted, 'ya está aceptado', 'ya están aceptados')}:
+                        avisa a esos clientes por WhatsApp para cambiar la fecha o
+                        cancelar.
+                      </li>
+                    ) : null}
+                    <li>
+                      {draft.open
+                        ? 'Los nuevos clientes solo podrán pedir dentro del horario especial.'
+                        : 'Nadie más podrá pedir para ese día.'}
+                    </li>
+                  </ul>
+                </Alert>
+              ) : !draft.open ? (
+                <Alert kind="i" title="No tienes pedidos para ese día">
+                  Al cerrarlo, nadie podrá pedir para esa fecha.
+                </Alert>
               ) : null}
             </>
           ) : (

@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
-export function Header({ title, subtitle, big = false, back = true, right }: any) {
+export function Header({ title, subtitle, big = false, back = true, right, onBack }: any) {
   const navigate = useNavigate();
   return (
     <header className={`hdr ${big ? 'big' : ''}`}>
@@ -11,7 +11,7 @@ export function Header({ title, subtitle, big = false, back = true, right }: any
         <button
           type="button"
           className="ibtn"
-          onClick={() => navigate(-1)}
+          onClick={() => (onBack ? onBack() : navigate(-1))}
           aria-label="Volver"
         >
           <Icon name="back" />

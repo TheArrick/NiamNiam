@@ -57,9 +57,9 @@ export function SellerOrders() {
     ],
     'Por entregar': [
       'No tienes pedidos por entregar',
-      'Aquí aparecerán cuando los tengas.',
+      'Cuando aceptes una solicitud, aparecerá aquí hasta que la marques como entregada.',
     ],
-    Historial: ['Tu historial está vacío', 'Aquí verás tus pedidos terminados.'],
+    Historial: ['Tu historial está vacío', 'Aquí verás los pedidos entregados, rechazados, cancelados y vencidos.'],
   };
 
   return (

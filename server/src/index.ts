@@ -1,6 +1,15 @@
 import mongoose from 'mongoose';
 import { app } from './app.js';
-import { CLIENT_ORIGINS, MONGODB_URI, PORT } from './config.js';
+import { CLIENT_ORIGINS, IS_PROD, MONGODB_URI, PORT } from './config.js';
+
+// En producción no se arranca con valores de desarrollo.
+if (IS_PROD) {
+  const missing = ['MONGODB_URI', 'JWT_SECRET', 'CLIENT_ORIGIN'].filter((name) => !process.env[name]);
+  if (missing.length) {
+    console.error(`✗ Faltan variables de entorno para producción: ${missing.join(', ')} (defínelas en Render).`);
+    process.exit(1);
+  }
+}
 
 try {
   await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 12000 });
@@ -12,7 +21,15 @@ try {
   process.exit(1);
 }
 
-app.listen(PORT, () => {
-  console.log(`✓ API Ñam Ñam en http://localhost:${PORT}/api`);
+const server = app.listen(PORT, () => {
+  console.log(`✓ API Ñam Ñam escuchando en el puerto ${PORT} (/api)`);
   console.log(`  Orígenes permitidos: ${CLIENT_ORIGINS.join(', ')}`);
 });
+
+const shutdown = async () => {
+  server.close();
+  await mongoose.disconnect();
+  process.exit(0);
+};
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

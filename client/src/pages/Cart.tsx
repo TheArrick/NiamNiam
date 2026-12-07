@@ -221,9 +221,23 @@ export function CartPage() {
           ))}
         </div>
 
-        <div className="between">
-          <b>Subtotal</b>
-          <b className="num">{bs(subtotal)}</b>
+        <div className="stack" style={{ gap: 6 }}>
+          <div className="between">
+            <span>Subtotal</span>
+            <span className="num">{bs(subtotal)}</span>
+          </div>
+          {cart.mode === 'delivery' ? (
+            <div className="between">
+              <span>Envío</span>
+              <span className="muted" style={{ textAlign: 'right' }}>
+                Costo a coordinar por WhatsApp
+              </span>
+            </div>
+          ) : null}
+          <div className="between">
+            <b>{cart.mode === 'delivery' ? 'Total sin envío' : 'Total'}</b>
+            <b className="num">{bs(subtotal)}</b>
+          </div>
         </div>
         <hr className="sep" />
 
@@ -334,8 +348,8 @@ export function CartPage() {
                 ))}
               </div>
             ) : (
-              <Alert kind="w" title="Necesitas una dirección de entrega">
-                Agrega una dirección en tu perfil para pedir con envío.
+              <Alert kind="w" title="Todavía no tienes direcciones">
+                Agrega una para que el negocio sepa dónde entregar tu pedido.
               </Alert>
             )}
             {errors.address ? (
@@ -345,15 +359,17 @@ export function CartPage() {
               </p>
             ) : null}
             <Link
-              className="link"
-              style={{ alignSelf: 'flex-start', fontSize: 14 }}
+              className="btn btn-s"
+              style={{ marginTop: 8 }}
               to="/direcciones/nuevo?from=cart"
             >
-              + Otra dirección
+              <Icon name="plus" />
+              Agregar dirección
             </Link>
             <p className="hint">
               <Icon name="wa" />
-              El envío y su costo se coordinan con el negocio por WhatsApp.
+              El costo del envío no está incluido: lo coordinas con el negocio
+              por WhatsApp.
             </p>
           </fieldset>
         ) : business?.locations?.length && business.locations.length > 1 ? (

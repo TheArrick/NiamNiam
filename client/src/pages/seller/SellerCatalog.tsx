@@ -96,11 +96,20 @@ export function SellerCatalog() {
         <div className="content">
           <Empty
             icon="box"
-            title="Crea tu catálogo"
-            text="Agrega al menos un producto con foto y precio para que los clientes puedan pedirte."
+            title="Agrega tu primer producto"
+            text="Tu catálogo está vacío. Los clientes solo pueden pedirte lo que agregues aquí."
           >
+            <ol
+              className="muted"
+              style={{ textAlign: 'left', margin: 0, paddingLeft: 22, display: 'grid', gap: 4 }}
+            >
+              <li>Toca “Agregar mi primer producto”.</li>
+              <li>Escribe el nombre, el precio y elige una ilustración.</li>
+              <li>Indica si lo tienes listo o si es por encargo, y guarda.</li>
+            </ol>
             <Link className="btn btn-p" to="/vendedor/catalogo/nuevo">
-              Agregar producto
+              <Icon name="plus" />
+              Agregar mi primer producto
             </Link>
           </Empty>
         </div>

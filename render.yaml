@@ -1,0 +1,34 @@
+# Blueprint de Render para la API (Express + MongoDB Atlas).
+# Render → New → Blueprint → elige este repositorio. Te pedirá las variables
+# marcadas con sync: false (no se guardan en el repositorio).
+services:
+  - type: web
+    name: namnam-api
+    runtime: node
+    plan: free
+    branch: master
+    buildCommand: npm ci --include=dev && npm run build -w server
+    startCommand: npm run start -w server
+    healthCheckPath: /api/health
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - server/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES
+        value: 30d
+      - key: SHOW_DEMO_ACCOUNTS
+        value: "true"

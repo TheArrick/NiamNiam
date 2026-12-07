@@ -42,7 +42,7 @@ export function Orders() {
   const emptyText: Record<string, [string, string]> = {
     Todos: [
       'Aún no hiciste pedidos',
-      'Cuando envíes tu primer pedido aparecerá aquí con su estado.',
+      'Para tu primer pedido: elige un negocio, agrega productos al carrito y elige el día y la hora de retiro. Aquí podrás seguir su estado.',
     ],
     Pendientes: [
       'No tienes pedidos pendientes',

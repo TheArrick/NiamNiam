@@ -132,7 +132,7 @@ export function ProductPage() {
           <h2 className="h-tit">{product.name}</h2>
           <Link
             className="link"
-            style={{ alignSelf: 'flex-start', fontSize: 14 }}
+            style={{ alignSelf: 'flex-start', fontSize: 15 }}
             to={`/negocio/${business.id}`}
           >
             {business.name}
