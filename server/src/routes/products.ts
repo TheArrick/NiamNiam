@@ -36,6 +36,7 @@ function productFields(body) {
     stockByDay: body.stockByDay || {},
     allergens: (body.allergens || []).map(String),
     art: body.art || 'default',
+    photo: body.photo || '',
     recommended: Boolean(body.recommended),
   };
 }

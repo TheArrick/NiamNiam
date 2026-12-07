@@ -60,7 +60,8 @@ const businessSchema = new Schema(
     email: { type: String, default: '' },
     distanceKm: { type: Number, default: 1.5 },
     ...place,
-    art: { type: String, default: 'default' }, // ilustración del negocio
+    art: { type: String, default: 'default' }, // ilustración si no hay foto
+    photo: { type: String, default: '' }, // foto comprimida (data URL)
     // Horario semanal: { "0": null (domingo cerrado), "1": ["08:00", "20:00"], ... }
     week: {
       type: Schema.Types.Mixed,
@@ -90,6 +91,7 @@ const productSchema = new Schema(
     stockByDay: { type: Schema.Types.Mixed, default: {} }, // { "2026-12-09": 2 } cambia el stock de un día
     allergens: { type: [String], default: [] },
     art: { type: String, default: 'default' },
+    photo: { type: String, default: '' }, // foto comprimida (data URL)
     recommended: { type: Boolean, default: false },
     active: { type: Boolean, default: true }, // false = eliminado (los pedidos viejos lo siguen nombrando)
   },

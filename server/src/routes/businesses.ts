@@ -58,7 +58,7 @@ router.patch('/:id', requireAuth, requireRole('seller'), wrap(async (req, res) =
     business.slug = await uniqueSlug(body.name, business._id);
   }
   if (body.phone !== undefined) business.phone = digits(body.phone);
-  for (const key of ['rubro', 'description', 'art', 'week', 'exceptions', 'categories']) {
+  for (const key of ['rubro', 'description', 'art', 'photo', 'week', 'exceptions', 'categories']) {
     if (body[key] !== undefined) business[key] = body[key];
   }
   if (Array.isArray(body.locations)) {
