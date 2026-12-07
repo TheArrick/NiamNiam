@@ -71,6 +71,7 @@ router.patch('/:id', requireAuth, requireRole('seller'), wrap(async (req, res) =
       zone: locations[0].zone || '',
       reference: locations[0].reference || '',
       pin: locations[0].pin || business.pin,
+      geo: locations[0].geo || business.geo,
     });
   }
   await business.save();

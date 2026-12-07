@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Header } from '../components/Chrome';
 import { Icon } from '../components/Icon';
@@ -9,7 +9,8 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { ANAMES } from '../lib/constants';
-import { addrFromPin, pinFromCoords } from '../lib/map';
+import { CBBA_CENTER, pointOf, reverseGeocode, samePoint } from '../lib/geo';
+import type { LatLng } from '../lib/geo';
 import { useFetch } from '../lib/useFetch';
 
 export function AddressEditor() {
@@ -30,8 +31,10 @@ export function AddressEditor() {
   const list = seller ? business?.locations || [] : user?.addresses || [];
   const editing = !isNew ? list.find((item: any) => item.id === id) : null;
 
-  const [pin, setPin] = useState<number[]>([50, 46]);
-  const [address, setAddress] = useState(addrFromPin([50, 46]));
+  const [point, setPoint] = useState<LatLng>(CBBA_CENTER);
+  const [address, setAddress] = useState('');
+  const [zone, setZone] = useState('');
+  const [looking, setLooking] = useState(false);
   const [name, setName] = useState('');
   const [customName, setCustomName] = useState(false);
   const [reference, setReference] = useState('');
@@ -39,13 +42,12 @@ export function AddressEditor() {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const [initial, setInitial] = useState({ pin: [50, 46], name: '', reference: '' });
+  const [initial, setInitial] = useState({ point: CBBA_CENTER, name: '', reference: '' });
   const [locating, setLocating] = useState(false);
   const [locNote, setLocNote] = useState<{ kind: string; text: string } | null>(null);
 
   const dirty =
-    pin[0] !== initial.pin[0] ||
-    pin[1] !== initial.pin[1] ||
+    !samePoint(point, initial.point) ||
     name !== initial.name ||
     reference !== initial.reference;
 
@@ -59,39 +61,73 @@ export function AddressEditor() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  // La calle se escribe sola a partir del punto del mapa.
+  const skipLookup = useRef(false);
+  useEffect(() => {
+    if (skipLookup.current) {
+      // Dirección guardada: ya tiene su calle, no hace falta buscarla.
+      skipLookup.current = false;
+      setLooking(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    setLooking(true);
+    const timer = setTimeout(async () => {
+      try {
+        const found = await reverseGeocode(point, controller.signal);
+        setAddress(found.address || 'Punto marcado en el mapa');
+        setZone(found.zone);
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+        setAddress('Punto marcado en el mapa');
+      }
+      setLooking(false);
+      setErrors((previous) => ({ ...previous, address: '' }));
+    }, 700);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [point.lat, point.lng]);
+
   useEffect(() => {
     if (seller) {
       if (!business) return;
       if (editing) {
-        setPin(editing.pin || [50, 46]);
-        setAddress(editing.address || addrFromPin(editing.pin || [50, 46]));
+        const start = pointOf(editing) || CBBA_CENTER;
+        skipLookup.current = Boolean(editing.address);
+        setPoint(start);
+        setAddress(editing.address || '');
+        setZone(editing.zone || '');
         setName(editing.name || '');
         setCustomName(false);
         setReference(editing.reference || '');
         setInitial({
-          pin: editing.pin || [50, 46],
+          point: start,
           name: editing.name || '',
           reference: editing.reference || '',
         });
       } else {
-        setPin([50, 46]);
-        setAddress(addrFromPin([50, 46]));
+        setPoint(CBBA_CENTER);
         setName('');
         setReference('');
-        setInitial({ pin: [50, 46], name: '', reference: '' });
+        setInitial({ point: CBBA_CENTER, name: '', reference: '' });
       }
       return;
     }
     if (editing) {
-      setPin(editing.pin || [50, 46]);
-      setAddress(editing.address || addrFromPin(editing.pin || [50, 46]));
+      const start = pointOf(editing) || CBBA_CENTER;
+      skipLookup.current = Boolean(editing.address);
+      setPoint(start);
+      setAddress(editing.address || '');
+      setZone(editing.zone || '');
       setName(editing.name || '');
       setCustomName(
         Boolean(editing.name) && !ANAMES.includes(String(editing.name))
       );
       setReference(editing.reference || '');
       setInitial({
-        pin: editing.pin || [50, 46],
+        point: start,
         name: editing.name || '',
         reference: editing.reference || '',
       });
@@ -142,7 +178,7 @@ export function AddressEditor() {
     if (!navigator.geolocation) {
       setLocNote({
         kind: 'w',
-        text: 'Tu navegador no permite usar la ubicación. Toca el mapa para marcarla.',
+        text: 'Tu navegador no permite usar la ubicación. Mueve el mapa hasta tu puerta.',
       });
       return;
     }
@@ -150,24 +186,12 @@ export function AddressEditor() {
     setLocNote(null);
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const { pin: next, inside } = pinFromCoords(
-          position.coords.latitude,
-          position.coords.longitude
-        );
-        setPin(next);
-        setAddress(addrFromPin(next));
+        setPoint({ lat: position.coords.latitude, lng: position.coords.longitude });
         setErrors((previous) => ({ ...previous, address: '' }));
-        setLocNote(
-          inside
-            ? {
-                kind: 's',
-                text: 'Marcamos tu ubicación actual. Si no es exacta, toca el mapa para ajustarla.',
-              }
-            : {
-                kind: 'w',
-                text: 'Estás fuera de la zona del mapa: te marcamos en el punto más cercano. Toca el mapa para ajustarla.',
-              }
-        );
+        setLocNote({
+          kind: 's',
+          text: 'Marcamos tu ubicación actual. Si no es exacta, mueve el mapa hasta tu puerta.',
+        });
         setLocating(false);
       },
       (err) => {
@@ -175,8 +199,8 @@ export function AddressEditor() {
           kind: 'w',
           text:
             err.code === err.PERMISSION_DENIED
-              ? 'No diste permiso para usar tu ubicación. Puedes tocar el mapa para marcarla.'
-              : 'No pudimos obtener tu ubicación. Inténtalo otra vez o toca el mapa para marcarla.',
+              ? 'No diste permiso para usar tu ubicación. Mueve el mapa hasta tu puerta.'
+              : 'No pudimos obtener tu ubicación. Inténtalo otra vez o mueve el mapa hasta tu puerta.',
         });
         setLocating(false);
       },
@@ -189,7 +213,8 @@ export function AddressEditor() {
     if (seller && !name.trim()) {
       next.name = 'Ponle un nombre a la sucursal, por ejemplo Sucursal Norte.';
     }
-    if (!address.trim()) next.address = 'Toca el mapa en tu puerta o usa “Usar mi ubicación actual”.';
+    if (looking) next.address = 'Espera un momento: estamos buscando la dirección del punto.';
+    else if (!address.trim()) next.address = 'Mueve el mapa hasta tu puerta o usa “Usar mi ubicación actual”.';
     setErrors(next);
     if (Object.keys(next).length) return;
     setSaving(true);
@@ -198,9 +223,9 @@ export function AddressEditor() {
         const payload = {
           name: name.trim(),
           address,
-          zone: editing?.zone || 'Centro',
+          zone,
           reference: reference.trim(),
-          pin,
+          geo: point,
         };
         const locations = isNew
           ? [...list, payload]
@@ -220,9 +245,9 @@ export function AddressEditor() {
         const payload = {
           name: name.trim(),
           address,
-          zone: editing?.zone || 'Centro',
+          zone,
           reference: reference.trim(),
-          pin,
+          geo: point,
         };
         // Las direcciones se guardan completas en PATCH /users/me.
         const current = user?.addresses || [];
@@ -261,6 +286,7 @@ export function AddressEditor() {
             zone: item.zone,
             reference: item.reference,
             pin: item.pin,
+            geo: item.geo,
           }));
         await api(`/businesses/${business.id}`, {
           method: 'PATCH',
@@ -301,15 +327,15 @@ export function AddressEditor() {
         </button>
         {locNote ? <Alert kind={locNote.kind} title={locNote.text} /> : null}
         <Field
-          label={seller ? 'Toca el mapa en la puerta de tu local o arrastra el pin' : 'Toca el mapa en tu puerta o arrastra el pin'}
+          label={seller ? 'Mueve el mapa hasta la puerta de tu local' : 'Mueve el mapa hasta tu puerta'}
+          hint="Arrastra el mapa o toca un lugar: el pin queda en el centro."
           error={errors.address}
         >
           <MapPicker
-            pin={pin}
-            onChange={(next: number[], nextAddress: string) => {
-              setPin(next);
-              setAddress(nextAddress);
-              setErrors((previous) => ({ ...previous, address: '' }));
+            point={point}
+            onChange={(next) => {
+              setPoint(next);
+              setLocNote(null);
             }}
           />
           {/* La dirección marcada, en grande, para confirmar que sí quedó. */}
@@ -317,7 +343,8 @@ export function AddressEditor() {
             <Icon name="pin" />
             <span className="grow">
               <span className="lbl" style={{ display: 'block' }}>Dirección marcada</span>
-              <b style={{ fontSize: 18, lineHeight: '24px' }}>{address || 'Todavía no marcaste el mapa'}</b>
+              <b style={{ fontSize: 18, lineHeight: '24px' }}>{looking ? 'Buscando la dirección…' : address || 'Mueve el mapa hasta tu puerta'}</b>
+              {!looking && zone ? <span className="muted" style={{ display: 'block' }}>{zone}</span> : null}
             </span>
           </div>
         </Field>

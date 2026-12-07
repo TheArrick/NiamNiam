@@ -516,3 +516,15 @@ a.li:active, label.li:active, button.li:active { background: var(--caramelo); }
 
 .addr-marked > svg { width: 24px; height: 24px; color: var(--canela); flex: none; }
 .photo-tile svg { width: 28px; height: 28px; }
+
+/* mapa real (Leaflet + OpenStreetMap): el pin queda fijo al centro y se mueve el mapa */
+.map-real { position: relative; height: 260px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--borde-fuerte); background: #EDE6DC; isolation: isolate; }
+.map-real:focus-within { border-color: var(--canela); box-shadow: 0 0 0 4px var(--canela-tint); }
+.map-canvas { position: absolute; inset: 0; font: var(--t-etq); }
+.map-canvas:focus-visible { outline: none; }
+.map-pin { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -38px 0 0 -20px; color: var(--canela); z-index: 500; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+.map-shadow { position: absolute; left: 50%; top: 50%; width: 12px; height: 5px; margin: -2px 0 0 -6px; border-radius: 50%; background: rgba(42,26,18,.35); z-index: 499; pointer-events: none; transition: transform .18s, opacity .18s; }
+.map-real.moving .map-pin { transform: translateY(-10px); }
+.map-real.moving .map-shadow { transform: scale(.7); opacity: .6; }
+.map-real .leaflet-control-zoom a { width: 36px; height: 36px; line-height: 36px; color: var(--texto); }
+.map-real .leaflet-control-attribution { font-size: 12px; }

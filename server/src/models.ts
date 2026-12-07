@@ -24,7 +24,8 @@ const place = {
   address: { type: String, default: '' },
   zone: { type: String, default: '' },
   reference: { type: String, default: '' },
-  pin: { type: [Number], default: [50, 50] }, // punto en el mapa (% del dibujo)
+  pin: { type: [Number], default: [50, 50] }, // datos antiguos: punto en % del dibujo
+  geo: { lat: Number, lng: Number }, // punto real en el mapa (OpenStreetMap)
 };
 const placeSchema = new Schema(place, { toJSON });
 
