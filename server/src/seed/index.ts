@@ -56,7 +56,7 @@ async function seed() {
     email: CLIENT_EMAIL,
     passwordHash: User.hashPassword(DEMO_PASSWORD),
     role: 'client',
-    phone: '70012345',
+    phone: '72238188',
     allergies: ['Maní'],
     addresses: [
       {
@@ -81,7 +81,7 @@ async function seed() {
     email: SELLER_EMAIL,
     passwordHash: User.hashPassword(DEMO_PASSWORD),
     role: 'seller',
-    phone: '70098765',
+    phone: '60781562',
   });
 
   const businessByKey = new Map();
@@ -145,14 +145,14 @@ async function seed() {
   }
 
   const clientPhones = {
-    'Mayra Jaldin': '70012345',
-    'Jorge Rojas': '71234567',
-    'Luis Mendoza': '76543210',
-    'Carla Paz': '70456789',
-    'Gabriel Ríos': '72345678',
-    'Rocío Fernández': '79876543',
-    'Daniela Soto': '73456789',
-    'Ana Vargas': '74567890',
+    'Mayra Jaldin': '72238188',
+    'Jorge Rojas': '69452070',
+    'Luis Mendoza': '60781562',
+    'Carla Paz': '72238188',
+    'Gabriel Ríos': '69452070',
+    'Rocío Fernández': '60781562',
+    'Daniela Soto': '72238188',
+    'Ana Vargas': '69452070',
   };
 
   const orderDocs = raw.orders
@@ -188,7 +188,7 @@ async function seed() {
         number: source.id,
         client: source.client === 'Mayra Jaldin' ? client._id : null,
         clientName: source.client,
-        clientPhone: clientPhones[source.client] || '70000000',
+        clientPhone: clientPhones[source.client] || '72238188',
         business: business._id,
         items: source.items.map((item) => {
           const product = productByKey.get(item.pid);
