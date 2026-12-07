@@ -27,15 +27,33 @@ export const setToken = (token) => {
 export async function api(
   path,
   { method = 'GET', body, auth = true }: any = {}
-): Promise<any> {  const token = getToken();
-  const response = await fetch(`${API_BASE}/api${path}`, {
-    method,
-    headers: {
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+): Promise<any> {
+  const token = getToken();
+  // El servidor gratuito puede tardar en "despertar"; damos hasta 45 s.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 45000);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api${path}`, {
+      method,
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+  } catch (err: any) {
+    if (!navigator.onLine) {
+      throw new ApiError('Sin conexión a internet. Revisa tu wifi o datos e inténtalo otra vez.', 0, 'OFFLINE');
+    }
+    if (err?.name === 'AbortError') {
+      throw new ApiError('El servidor tarda en responder. Inténtalo otra vez en unos segundos.', 0, 'TIMEOUT');
+    }
+    throw new ApiError('No pudimos conectar con el servidor. Inténtalo otra vez.', 0, 'NETWORK');
+  } finally {
+    clearTimeout(timer);
+  }
 
   const text = await response.text();
   let data: any = {};

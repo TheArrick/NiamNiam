@@ -30,5 +30,13 @@ export function useFetch(path, deps = []) {
   }, [path, nonce, ...deps]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
+
+  // Si falló por falta de señal, vuelve a cargar sola cuando regresa internet.
+  useEffect(() => {
+    if (!state.error) return undefined;
+    window.addEventListener('online', reload);
+    return () => window.removeEventListener('online', reload);
+  }, [state.error, reload]);
+
   return { ...state, reload };
 }

@@ -70,7 +70,8 @@ button { cursor: pointer; }
 .phone { position: relative; width: 390px; height: min(844px, calc(100vh - 40px)); background: var(--crema); border-radius: 44px; box-shadow: 0 0 0 10px #241711, 0 30px 60px rgba(42,26,18,.3); overflow: hidden; display: flex; flex-direction: column; }
 .statusbar { height: 34px; flex: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px 4px; font-size: 14px; font-weight: 700; background: var(--blanco); }
 .sb-icons { letter-spacing: 2px; font-size: 11px; }
-.offline { background: var(--texto); color: #fff; font-size: 13px; padding: 8px 16px; text-align: center; animation: drop .25s ease-out; }
+.offline { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--texto); color: #fff; font: 600 14px/20px var(--f); padding: 8px 16px; text-align: left; animation: drop .25s ease-out; z-index: 30; }
+.offline svg { width: 20px; height: 20px; flex: none; }
 @keyframes drop { from { transform: translateY(-100%); } to { transform: none; } }
 .vp { position: relative; flex: 1; overflow: hidden; }
 

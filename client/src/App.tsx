@@ -10,6 +10,7 @@ import {
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider, ToastViewport } from './context/ToastContext';
+import { ConnectionBanner } from './components/Connection';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Home } from './pages/Home';
@@ -99,6 +100,7 @@ function Frame() {
     <div className="stage">
       <div className="phone">
         <StatusBar />
+        <ConnectionBanner />
         <div className="vp">
           {booting ? (
             <Splash />
