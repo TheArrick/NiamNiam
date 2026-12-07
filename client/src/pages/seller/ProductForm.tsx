@@ -787,7 +787,7 @@ export function ProductForm() {
               >
                 <span className="grow">{category}</span>
                 {form.category === category ? (
-                  <Icon name="check" />
+                  <Icon name="check" className="chev li-check" />
                 ) : (
                   <Icon name="chev" className="chev" />
                 )}
