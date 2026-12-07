@@ -10,7 +10,7 @@ import { useFetch } from '../lib/useFetch';
 const TABS = ['Todos', 'Pendientes', 'En curso', 'Terminados'] as const;
 
 export function Orders() {
-  const { data, loading, error, reload } = useFetch('/orders');
+  const { data, loading, error, reload, retrying } = useFetch('/orders');
   const [cancelling, setCancelling] = useState<any>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Todos');
   const orders = data?.orders || [];
@@ -104,6 +104,7 @@ export function Orders() {
             title="No pudimos cargar tus pedidos"
             text={error.message || 'Revisa tu conexión e inténtalo otra vez.'}
             onRetry={reload}
+            retrying={retrying}
           />
         ) : sorted.length ? (
           sorted.map((order: any) => (

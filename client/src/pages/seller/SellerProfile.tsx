@@ -12,13 +12,13 @@ import { api } from '../../lib/api';
 import { ART_KINDS } from '../../lib/art';
 import { RUBROS } from '../../lib/constants';
 import { hoursText } from '../../lib/format';
-import { useFetch } from '../../lib/useFetch';
+import { canRetry, useFetch } from '../../lib/useFetch';
 
 export function SellerProfile() {
   const { logout } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { data, loading, error, reload } = useFetch('/businesses/mine');
+  const { data, loading, error, reload, retrying } = useFetch('/businesses/mine');
   const business = data?.business;
   const products = data?.products || [];
   const locations = business?.locations || [];
@@ -146,9 +146,11 @@ export function SellerProfile() {
         <Header title="Perfil del negocio" big back={false} />
         <div className="content">
           <Empty
-            icon="store"
-            title="No encontramos tu negocio"
+            icon={canRetry(error) ? 'wifi' : 'store'}
+            title={canRetry(error) ? 'No pudimos cargar tu negocio' : 'No encontramos tu negocio'}
             text={error?.message || 'Vuelve a iniciar sesión o completa tu registro.'}
+            onRetry={canRetry(error) ? reload : undefined}
+            retrying={retrying}
           />
         </div>
       </div>

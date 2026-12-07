@@ -54,9 +54,12 @@ export function SellerStock() {
             title="No pudimos cargar tu stock"
             text={(mine.error || incoming.error)?.message || 'Revisa tu conexión e inténtalo otra vez.'}
             onRetry={() => {
-              mine.reload();
-              incoming.reload();
+              // Solo se recarga lo que falló, para no tapar la pantalla de error.
+              if (mine.error) mine.reload();
+              if (incoming.error) incoming.reload();
+              if (!mine.error && !incoming.error) mine.reload();
             }}
+            retrying={mine.retrying || incoming.retrying}
           />
         </div>
         <TabBar active="/vendedor/stock" />

@@ -4,9 +4,10 @@ import { Art } from '../components/Art';
 import { CalendarGrid, MonthNav, nextMonth } from '../components/Calendar';
 import { Header } from '../components/Chrome';
 import { Icon } from '../components/Icon';
-import { Alert, Empty, ErrorBanner, Field, Sheet } from '../components/UI';
+import { Alert, Empty, ErrorBanner, Field, RetryButton, Sheet } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { bs, dayOf, fd, fdl, isoOf, toMin, todayIso, diffDays } from '../lib/format';
 import { useFetch } from '../lib/useFetch';
@@ -16,14 +17,25 @@ type Errors = Record<string, string>;
 
 export function CartPage() {
   const { user } = useAuth();
-  const { cart, setQty, update, subtotal } = useCart();
+  const { cart, setQty, restoreItem, update, subtotal } = useCart();
+  const { toast } = useToast();
   const navigate = useNavigate();
-  const { data } = useFetch(
+  const {
+    data,
+    error: businessError,
+    reload: reloadBusiness,
+    retrying: retryingBusiness,
+  } = useFetch(
     cart.businessId ? `/businesses/${cart.businessId}` : null,
     [cart.businessId]
   );
   const business: Business | undefined = data?.business;
   const [availability, setAvailability] = useState<Availability | null>(null);
+  // Si falló la consulta de horarios (por ejemplo, sin red) no validamos la
+  // fecha ni la hora: no sabríamos si están bien.
+  const [availabilityFailed, setAvailabilityFailed] = useState(false);
+  const [loadingAvailability, setLoadingAvailability] = useState(false);
+  const [availabilityNonce, setAvailabilityNonce] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const [sheet, setSheet] = useState<'date' | 'time' | null>(null);
   const [cal, setCal] = useState(() => {
@@ -39,9 +51,11 @@ export function CartPage() {
   useEffect(() => {
     if (!cart.businessId || !cart.items.length) {
       setAvailability(null);
+      setAvailabilityFailed(false);
       return undefined;
     }
     let alive = true;
+    setLoadingAvailability(true);
     api(`/businesses/${cart.businessId}/availability`, {
       method: 'POST',
       body: {
@@ -54,15 +68,59 @@ export function CartPage() {
       auth: false,
     })
       .then((result) => {
-        if (alive) setAvailability(result);
+        if (!alive) return;
+        setAvailability(result);
+        setAvailabilityFailed(false);
       })
       .catch(() => {
-        if (alive) setAvailability(null);
+        if (!alive) return;
+        setAvailability(null);
+        setAvailabilityFailed(true);
+      })
+      .finally(() => {
+        if (alive) setLoadingAvailability(false);
       });
     return () => {
       alive = false;
     };
-  }, [cart.businessId, signature]);
+  }, [cart.businessId, signature, availabilityNonce]);
+
+  // Al volver la red, vuelve a pedir los horarios (los datos del negocio los
+  // recarga useFetch solo).
+  useEffect(() => {
+    if (!availabilityFailed) return undefined;
+    const retry = () => setAvailabilityNonce((n) => n + 1);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [availabilityFailed]);
+
+  const loadFailed = Boolean(businessError) || availabilityFailed;
+
+  // Cuando vuelven los datos, borramos los errores de fecha y hora que se
+  // marcaron sin poder comprobarlos.
+  const [wasFailed, setWasFailed] = useState(false);
+  useEffect(() => {
+    if (loadFailed) {
+      setWasFailed(true);
+    } else if (wasFailed && availability) {
+      setWasFailed(false);
+      setErrors((previous) => ({ ...previous, date: '', time: '' }));
+    }
+  }, [loadFailed, wasFailed, availability]);
+
+  const retryLoad = () => {
+    if (businessError) reloadBusiness();
+    if (availabilityFailed) setAvailabilityNonce((n) => n + 1);
+  };
+  const retryingLoad = retryingBusiness || (availabilityFailed && loadingAvailability);
+
+  const removeOne = (item: any, index: number) => {
+    setQty(item.key, 0);
+    const businessId = cart.businessId;
+    toast(`Quitaste ${item.name} del carrito`, {
+      action: { label: 'Deshacer', fn: () => restoreItem(businessId, item, index) },
+    });
+  };
 
   const dayInfo = useMemo(() => {
     const map = new Map<string, any>();
@@ -105,6 +163,9 @@ export function CartPage() {
     if (cart.mode === 'delivery' && !address) {
       next.address = 'Elige una dirección de entrega.';
     }
+    // Sin los horarios del negocio no podemos saber si la fecha y la hora
+    // sirven; lo comprobamos cuando vuelvan los datos.
+    if (loadFailed) return next;
     const day = cart.date ? dayInfo.get(cart.date) : null;
     if (!cart.date) next.date = 'Elige la fecha de retiro.';
     else if (!day?.ok) next.date = day?.reason || 'Elige otra fecha.';
@@ -172,7 +233,7 @@ export function CartPage() {
         </p>
 
         <div className="list">
-          {cart.items.map((item: any) => (
+          {cart.items.map((item: any, index: number) => (
             <div
               className="li"
               style={{ alignItems: 'flex-start' }}
@@ -205,7 +266,11 @@ export function CartPage() {
               >
                 <button
                   type="button"
-                  onClick={() => setQty(item.key, item.qty - 1)}
+                  onClick={() =>
+                    item.qty === 1
+                      ? removeOne(item, index)
+                      : setQty(item.key, item.qty - 1)
+                  }
                   aria-label={
                     item.qty === 1 ? 'Quitar del carrito' : 'Quitar uno'
                   }
@@ -418,6 +483,16 @@ export function CartPage() {
             <Icon name="pin" />
             {pickup.address}, {pickup.zone}
           </p>
+        ) : null}
+
+        {loadFailed ? (
+          <div className="stack" style={{ gap: 8 }}>
+            <Alert
+              kind="w"
+              title="No pudimos cargar los horarios del negocio. Revisa tu conexión."
+            />
+            <RetryButton onRetry={retryLoad} retrying={retryingLoad} />
+          </div>
         ) : null}
 
         <div className="grid2">

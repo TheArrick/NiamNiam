@@ -142,6 +142,24 @@ export function CartProvider({ children }) {
     });
   }, []);
 
+  // Deshacer "quitar del carrito": vuelve a poner el producto en su lugar con la
+  // misma cantidad, tamaño y nota. Si mientras tanto el carrito pasó a ser de
+  // otro negocio, no hace nada.
+  const restoreItem = useCallback((businessId, item, index = 0) => {
+    setCart((previous) => {
+      if (previous.businessId && previous.businessId !== businessId && previous.items.length) {
+        return previous;
+      }
+      const existing = previous.items.find((entry) => entry.key === item.key);
+      const items = existing
+        ? previous.items.map((entry) =>
+            entry.key === item.key ? { ...entry, qty: Math.min(50, entry.qty + item.qty) } : entry
+          )
+        : [...previous.items.slice(0, index), item, ...previous.items.slice(index)];
+      return { ...previous, businessId: previous.businessId || businessId, items };
+    });
+  }, []);
+
   const update = useCallback((patch) => {
     setCart((previous) => ({ ...previous, ...patch }));
   }, []);
@@ -164,6 +182,7 @@ export function CartProvider({ children }) {
         addItem,
         setQty,
         removeItem,
+        restoreItem,
         update,
         clear,
         count,

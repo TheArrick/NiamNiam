@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarGrid, MonthNav, nextMonth } from '../../components/Calendar';
 import { Header, TabBar } from '../../components/Chrome';
@@ -29,13 +29,19 @@ export function SellerCalendar() {
     loading: loadingBusiness,
     error: businessError,
     reload: reloadBusiness,
+    retrying: retryingBusiness,
   } = useFetch('/businesses/mine');
   const {
     data: incoming,
     loading: loadingOrders,
     error: ordersError,
+    reload: reloadOrders,
+    retrying: retryingOrders,
   } = useFetch('/orders');
   const business = mine?.business;
+  // Siempre el negocio más reciente: "Deshacer" se toca después de recargar.
+  const businessRef = useRef<any>(null);
+  businessRef.current = business;
   const orders = incoming?.orders || [];
   const initial = params.get('date') || todayIso();
   const [selected, setSelected] = useState(initial);
@@ -81,6 +87,13 @@ export function SellerCalendar() {
               ordersError?.message ||
               'Revisa tu conexión e inténtalo otra vez.'
             }
+            onRetry={() => {
+              // Solo se recarga lo que falló, para no tapar la pantalla de error.
+              if (businessError) reloadBusiness();
+              if (ordersError) reloadOrders();
+              if (!businessError && !ordersError) reloadBusiness();
+            }}
+            retrying={retryingBusiness || retryingOrders}
           />
         </div>
       </div>
@@ -99,7 +112,7 @@ export function SellerCalendar() {
     .sort((a: any, b: any) => a.time.localeCompare(b.time));
   const future = diffDays(selected) >= 0;
 
-  const patchExceptions = async (exceptions: any[], message: string) => {
+  const patchExceptions = async (exceptions: any[], message: string, action?: any) => {
     setSaving(true);
     try {
       await api(`/businesses/${business.id}`, {
@@ -114,9 +127,9 @@ export function SellerCalendar() {
       });
       reloadBusiness();
       setSheet(null);
-      toast(message);
+      toast(message, action ? { action } : undefined);
     } catch (err: any) {
-      toast(err.message || 'No pudimos guardar el horario.');
+      toast(err.message || 'No pudimos guardar el horario.', { kind: 'error' });
     } finally {
       setSaving(false);
     }
@@ -135,7 +148,7 @@ export function SellerCalendar() {
 
   const saveHours = () => {
     if (range[0] >= range[1]) {
-      toast('La hora de cierre debe ser después de la de apertura.');
+      toast('La hora de cierre debe ser después de la de apertura.', { kind: 'error' });
       return;
     }
     const rest = (business.exceptions || []).filter(
@@ -148,12 +161,26 @@ export function SellerCalendar() {
   };
 
   const closeDay = () => {
+    const date = selected;
     const rest = (business.exceptions || []).filter(
-      (exception: any) => exception.date !== selected
+      (exception: any) => exception.date !== date
     );
+    // Lo que había antes para ese día: un horario especial o el horario fijo.
+    const before = special
+      ? { date, closed: special.closed, hours: special.hours || [] }
+      : null;
+    const undo = () => {
+      const current = businessRef.current?.exceptions || [];
+      const others = current.filter((exception: any) => exception.date !== date);
+      patchExceptions(
+        before ? [...others, before] : others,
+        `Volviste al horario anterior del ${DOWL[dayOf(date).getDay()]}.`
+      );
+    };
     patchExceptions(
-      [...rest, { date: selected, closed: true, hours: [] }],
-      `Cerraste el ${DOWL[dayOf(selected).getDay()]}. Nadie podrá pedir para ese día.`
+      [...rest, { date, closed: true, hours: [] }],
+      `Cerraste el ${DOWL[dayOf(date).getDay()]}. Nadie podrá pedir para ese día.`,
+      { label: 'Deshacer', fn: undo }
     );
   };
 

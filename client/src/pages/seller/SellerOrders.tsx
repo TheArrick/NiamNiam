@@ -10,7 +10,7 @@ import { useFetch } from '../../lib/useFetch';
 const TABS = ['Pendientes', 'Por entregar', 'Historial'] as const;
 
 export function SellerOrders() {
-  const { data, loading, error } = useFetch('/orders');
+  const { data, loading, error, reload, retrying } = useFetch('/orders');
   const [tab, setTab] = useState<(typeof TABS)[number]>('Pendientes');
   const orders = data?.orders || [];
 
@@ -119,6 +119,8 @@ export function SellerOrders() {
             icon="wifi"
             title="No pudimos cargar los pedidos"
             text={error.message || 'Revisa tu conexión e inténtalo otra vez.'}
+            onRetry={reload}
+            retrying={retrying}
           />
         ) : list.length ? (
           list.map((order: any) => (

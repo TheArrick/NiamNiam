@@ -9,12 +9,12 @@ import { useAuth } from '../context/AuthContext';
 import { CATEGORIAS } from '../lib/constants';
 import { bs, fromPrice, hoursText, todayLine } from '../lib/format';
 import { api } from '../lib/api';
-import { useFetch } from '../lib/useFetch';
+import { canRetry, useFetch } from '../lib/useFetch';
 
 export function BusinessPage() {
   const { id } = useParams();
   const { user } = useAuth();
-  const { data, loading, error } = useFetch(`/businesses/${id}`, [id]);
+  const { data, loading, error, reload, retrying } = useFetch(`/businesses/${id}`, [id]);
   const [availability, setAvailability] = useState<any>(null);
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('');
@@ -77,9 +77,11 @@ export function BusinessPage() {
       ) : error || !business ? (
         <div className="content">
           <Empty
-            icon="store"
-            title="No encontramos este negocio"
+            icon={canRetry(error) ? 'wifi' : 'store'}
+            title={canRetry(error) ? 'No pudimos cargar este negocio' : 'No encontramos este negocio'}
             text={error?.message || 'Puede que ya no esté disponible.'}
+            onRetry={canRetry(error) ? reload : undefined}
+            retrying={retrying}
           />
         </div>
       ) : (

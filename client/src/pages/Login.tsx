@@ -86,6 +86,9 @@ export function Login() {
           </h1>
           <p className="muted">Pide hoy, recoge cuando quieras</p>
         </div>
+        {(location.state as any)?.reason === 'expired' && !error ? (
+          <Alert kind="w" title="Tu sesión terminó. Vuelve a ingresar." />
+        ) : null}
         {(location.state as any)?.reason === 'checkout' ? (
           <Alert kind="i" title="Ingresa para enviar tu pedido">
             Tu carrito queda guardado. Si no tienes cuenta, créala en un minuto.
