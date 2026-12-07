@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Art } from '../components/Art';
 import { CartButton, Header } from '../components/Chrome';
 import { Icon } from '../components/Icon';
-import { AllergenBadges, ProductCard } from '../components/ProductCard';
+import { ProductCard } from '../components/ProductCard';
 import { Empty } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { CATEGORIAS } from '../lib/constants';

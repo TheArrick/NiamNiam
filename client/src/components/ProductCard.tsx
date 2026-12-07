@@ -3,10 +3,10 @@ import { Art } from './Art';
 import { Icon } from './Icon';
 import { bs, fd } from '../lib/format';
 
-export function AllergenBadges({ product, allergies = [] }: any) {
+export function AllergenBadges({ product, allergies = [], row = false }: any) {
   if (!product?.allergens?.length) return null;
   return (
-    <div className="alg" aria-label={`Contiene: ${product.allergens.join(', ')}`}>
+    <div className={row ? 'alg-row' : 'alg'} aria-label={`Contiene: ${product.allergens.join(', ')}`}>
       {product.allergens.map((allergen: string) => {
         const mine = allergies.includes(allergen);
         return (
@@ -62,13 +62,14 @@ export function ProductCard({
       <Link className="main" to={`/producto/${product.id}`}>
         <div className="ph">
           <Art kind={product.art} photo={product.photo} />
-          <AllergenBadges product={product} allergies={allergies} />
           {stock.soldOut ? (
             <div className="sold-out">
               <span className="tag tag-warn">Agotado por hoy</span>
             </div>
           ) : null}
         </div>
+        {/* Alérgenos debajo de la foto, en una fila deslizable, para no taparla. */}
+        <AllergenBadges product={product} allergies={allergies} row />
         <span className="name">{product.name}</span>
         <span className="price num">
           {product.sizes?.length > 1 ? 'Desde ' : ''}
