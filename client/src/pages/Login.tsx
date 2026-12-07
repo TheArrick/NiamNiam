@@ -51,7 +51,8 @@ export function Login() {
     setLoading(true);
     try {
       const nextUser = await login(DEMO[role].email, DEMO[role].password);
-      navigate(nextUser.role === 'seller' ? '/vendedor' : '/', {
+      const from = (location.state as any)?.from;
+      navigate(from || (nextUser.role === 'seller' ? '/vendedor' : '/'), {
         replace: true,
       });
     } catch (err: any) {
@@ -85,6 +86,11 @@ export function Login() {
           </h1>
           <p className="muted">Pide hoy, recoge cuando quieras</p>
         </div>
+        {(location.state as any)?.reason === 'checkout' ? (
+          <Alert kind="i" title="Ingresa para enviar tu pedido">
+            Tu carrito queda guardado. Si no tienes cuenta, créala en un minuto.
+          </Alert>
+        ) : null}
         <ErrorBanner error={error} />
         <form className="stack" onSubmit={submit}>
           <Field label="Correo electrónico" htmlFor="email">
@@ -146,7 +152,7 @@ export function Login() {
         </div>
         <p className="muted" style={{ textAlign: 'center' }}>
           ¿No tienes cuenta?{' '}
-          <Link className="link" to="/registro">
+          <Link className="link" to="/registro" state={location.state}>
             Crear cuenta
           </Link>
         </p>

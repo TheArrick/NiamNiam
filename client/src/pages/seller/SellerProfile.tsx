@@ -39,6 +39,7 @@ export function SellerProfile() {
   const shareUrl = business
     ? `${window.location.origin}${import.meta.env.BASE_URL}negocio/${business.slug}`
     : '';
+  const shareLabel = shareUrl.replace(/^https?:\/\//, '');
   const shareMessage = business
     ? `¡Hola! Mira el catálogo de ${business.name} en Ñam Ñam y haz tu pedido aquí: ${shareUrl}`
     : '';
@@ -185,7 +186,7 @@ export function SellerProfile() {
           <p className="muted">
             {business.rubro} · {products.length}{' '}
             {products.length === 1 ? 'producto' : 'productos'} ·{' '}
-            namnam.app/{business.slug}
+            {shareLabel}
           </p>
         </div>
 
@@ -244,7 +245,7 @@ export function SellerProfile() {
             <span className="grow">
               <b>Compartir mi catálogo</b>
               <span className="muted" style={{ display: 'block' }}>
-                namnam.app/{business.slug}
+                {shareLabel}
               </span>
             </span>
             <Icon name="chev" className="chev" />

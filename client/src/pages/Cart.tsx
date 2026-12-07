@@ -119,6 +119,10 @@ export function CartPage() {
   };
 
   const review = () => {
+    if (!user) {
+      navigate('/login', { state: { from: '/carrito', reason: 'checkout' } });
+      return;
+    }
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -465,12 +469,21 @@ export function CartPage() {
         ) : null}
       </div>
 
+      {!user ? (
+        <div style={{ padding: '0 16px' }}>
+          <Alert kind="i" title="Inicia sesión para hacer tu pedido">
+            Guardamos tu carrito. Ingresa o crea una cuenta y vuelves aquí para
+            enviarlo.
+          </Alert>
+        </div>
+      ) : null}
+
       <div className="footer">
         <Link className="btn btn-s" to={`/negocio/${cart.businessId}`}>
           Seguir comprando
         </Link>
         <button type="button" className="btn btn-p" onClick={review}>
-          Revisar pedido
+          {user ? 'Revisar pedido' : 'Ingresar para pedir'}
         </button>
       </div>
 

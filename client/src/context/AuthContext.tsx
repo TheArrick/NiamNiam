@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { api, getToken, setToken } from '../lib/api';
+import { ApiError, api, getToken, setToken } from '../lib/api';
 
 const AuthContext = createContext(null);
 
@@ -15,10 +15,9 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let alive = true;
-    // Sin sesión válida no debe quedar nada del usuario anterior (por ejemplo, su carrito).
-    const forget = () => window.dispatchEvent(new Event('namnam:logout'));
+    // Sin token es un visitante: puede tener un carrito armado desde el enlace
+    // del catálogo, así que no lo borramos.
     if (!getToken()) {
-      forget();
       setBooting(false);
       return undefined;
     }
@@ -26,9 +25,13 @@ export function AuthProvider({ children }) {
       .then((data) => {
         if (alive) setUser(data.user);
       })
-      .catch(() => {
-        setToken(null);
-        forget();
+      .catch((err) => {
+        // Solo un 401 significa sesión inválida; sin red o con el servidor
+        // lento conservamos el token para no sacar al usuario.
+        if (err instanceof ApiError && err.status === 401) {
+          setToken(null);
+          window.dispatchEvent(new Event('namnam:logout'));
+        }
       })
       .finally(() => {
         if (alive) setBooting(false);

@@ -75,6 +75,15 @@ function Role({ role, children }) {
   return children;
 }
 
+// Catálogo abierto: un visitante sin cuenta (por ejemplo, desde el enlace que el
+// negocio comparte por WhatsApp) puede ver productos y llenar el carrito. Solo al
+// hacer el pedido se le pide iniciar sesión o crear una cuenta.
+function ClientOrGuest() {
+  const { user } = useAuth();
+  if (user?.role === 'seller') return <Navigate to="/vendedor" replace />;
+  return <Outlet />;
+}
+
 function Splash() {
   return (
     <div className="scr">
@@ -108,13 +117,15 @@ function Frame() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/registro" element={<Register />} />
+              <Route element={<ClientOrGuest />}>
+                <Route path="negocio/:id" element={<BusinessPage />} />
+                <Route path="producto/:id" element={<ProductPage />} />
+                <Route path="carrito" element={<CartPage />} />
+              </Route>
               <Route element={<Protected />}>
                 <Route element={<Role role="client"><Outlet /></Role>}>
                   <Route index element={<Home />} />
                   <Route path="buscar" element={<Search />} />
-                  <Route path="negocio/:id" element={<BusinessPage />} />
-                  <Route path="producto/:id" element={<ProductPage />} />
-                  <Route path="carrito" element={<CartPage />} />
                   <Route path="revisar" element={<Review />} />
                   <Route path="pedido-enviado/:id" element={<OrderSent />} />
                   <Route path="pedidos" element={<Orders />} />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Header } from '../components/Chrome';
 import { Icon } from '../components/Icon';
 import { ErrorBanner, Field } from '../components/UI';
@@ -33,6 +33,8 @@ function PasswordMeter({ value }: { value: string }) {
 export function Register() {
   const { user, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as any)?.from;
   const [step, setStep] = useState<'role' | 'form'>('role');
   const [role, setRole] = useState<'client' | 'seller' | ''>('');
   const [form, setForm] = useState({
@@ -85,7 +87,7 @@ export function Register() {
         payload.businessPhone = form.phone;
       }
       const nextUser = await register(payload);
-      navigate(nextUser.role === 'seller' ? '/vendedor' : '/', {
+      navigate(from || (nextUser.role === 'seller' ? '/vendedor' : '/'), {
         replace: true,
       });
     } catch (err: any) {
