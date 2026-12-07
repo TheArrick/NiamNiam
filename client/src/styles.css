@@ -521,7 +521,10 @@ a.li:active, label.li:active, button.li:active { background: var(--caramelo); }
 .order-card > .btn { align-self: flex-start; color: var(--error); border-color: var(--error); }
 
 .addr-marked > svg { width: 24px; height: 24px; color: var(--canela); flex: none; }
+/* El ícono de cámara mide 28px; la ilustración o la foto elegida llena todo el recuadro. */
 .photo-tile svg { width: 28px; height: 28px; }
+.photo-tile .art-svg, .photo-tile .art-photo { width: 100%; height: 100%; }
+.photo-tile .art-svg svg { width: 100%; height: 100%; }
 
 /* mapa real (Leaflet + OpenStreetMap): el pin queda fijo al centro y se mueve el mapa */
 .map-real { position: relative; height: 260px; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--borde-fuerte); background: #EDE6DC; isolation: isolate; }
