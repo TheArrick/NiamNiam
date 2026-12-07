@@ -61,44 +61,26 @@ export function Profile() {
     }
   };
 
-  const savedAllergies: string[] = user?.allergies || [];
-  const [allergies, setAllergies] = useState<string[]>(savedAllergies);
-  const [allergyState, setAllergyState] = useState<
-    'idle' | 'saving' | 'saved' | 'error'
-  >('idle');
-  const allergiesDirty =
-    allergies.length !== savedAllergies.length ||
-    allergies.some((item) => !savedAllergies.includes(item));
-
-  const toggleAllergy = (allergy: string) => {
-    setAllergies((current) =>
-      current.includes(allergy)
-        ? current.filter((item) => item !== allergy)
-        : [...current, allergy]
-    );
-    setAllergyState('idle');
-  };
-
-  const saveAllergies = async () => {
-    setAllergyState('saving');
+  // Cada toque se guarda al instante y el aviso permite deshacerlo.
+  const [allergies, setAllergies] = useState<string[]>(user?.allergies || []);
+  const saveAllergies = async (next: string[], previous: string[], undo = false) => {
+    setAllergies(next);
     try {
-      const data = await api('/users/me', {
-        method: 'PATCH',
-        body: { allergies },
-      });
+      const data = await api('/users/me', { method: 'PATCH', body: { allergies: next } });
       setUser(data.user);
-      setAllergies(data.user.allergies || []);
-      setAllergyState('saved');
-      toast(
-        allergies.length
-          ? `Guardaste tus alergias: ${allergies.join(', ')}.`
-          : 'Guardaste que no tienes alergias.'
-      );
+      toast(undo ? 'Volviste a tus alergias anteriores.' : 'Alergias guardadas', {
+        action: undo ? undefined : { label: 'Deshacer', fn: () => saveAllergies(previous, next, true) },
+      });
     } catch (err: any) {
-      setAllergyState('error');
-      toast(err.message || 'No pudimos guardar tus alergias.', { kind: 'error' });
+      setAllergies(previous);
+      toast(err.message || 'No pudimos guardar tus alergias. Inténtalo otra vez.', { kind: 'error' });
     }
   };
+  const toggleAllergy = (allergy: string) =>
+    saveAllergies(
+      allergies.includes(allergy) ? allergies.filter((item) => item !== allergy) : [...allergies, allergy],
+      allergies
+    );
 
   const signOut = () => {
     logout();
@@ -223,10 +205,7 @@ export function Profile() {
           <h2 className="h-sec" style={{ fontSize: 16 }}>
             Mis alergias
           </h2>
-          <p className="muted">
-            Marca lo que no puedes comer y toca “Guardar alergias”. Te avisamos
-            si un producto contiene algo de esto.
-          </p>
+          <p className="muted">Marca lo que no puedes comer. Se guarda solo.</p>
           <div className="chips">
             {ALERGENOS.map((allergy) => {
               const active = allergies.includes(allergy);
@@ -244,25 +223,10 @@ export function Profile() {
               );
             })}
           </div>
-          {allergiesDirty ? (
-            <p className="hint" style={{ color: 'var(--aviso)' }}>
-              <Icon name="alert" />
-              Tienes cambios sin guardar.
-            </p>
-          ) : allergyState === 'saved' ? (
-            <p className="hint" style={{ color: 'var(--exito)' }} role="status">
-              <Icon name="check" />
-              Alergias guardadas.
-            </p>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-p"
-            onClick={saveAllergies}
-            disabled={!allergiesDirty || allergyState === 'saving'}
-          >
-            {allergyState === 'saving' ? 'Guardando…' : 'Guardar alergias'}
-          </button>
+          <p className="hint">
+            <Icon name="info" />
+            Te avisaremos si un producto contiene alguna de estas
+          </p>
         </div>
 
         <hr className="sep" />

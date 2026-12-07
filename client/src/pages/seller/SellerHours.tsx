@@ -160,6 +160,8 @@ export function SellerHours() {
         ? `Agregaste el día especial. Avisa a ${affected.length} ${
             affected.length === 1 ? 'cliente' : 'clientes'
           } por WhatsApp y toca “Guardar cambios”.`
+        : !draft.open
+        ? `Cerraste el ${DOWL[dayOf(draft.iso).getDay()]}. Nadie podrá pedir para ese día. Toca “Guardar cambios” para aplicarlo.`
         : 'Agregaste el día especial. Toca “Guardar cambios” para aplicarlo.'
     );
   };

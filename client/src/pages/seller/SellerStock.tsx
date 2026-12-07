@@ -171,7 +171,7 @@ export function SellerStock() {
                       return (
                         <div className="stock-row" key={p.id}>
                           <div className="ph">
-                            <Art kind={p.art} />
+                            <Art kind={p.art} photo={p.photo} />
                           </div>
                           <div className="grow stack" style={{ gap: 2 }}>
                             <b style={{ fontSize: 15 }}>{p.name}</b>
@@ -188,7 +188,7 @@ export function SellerStock() {
                             <button
                               type="button"
                               className="link"
-                              style={{ alignSelf: 'flex-start', fontSize: 13 }}
+                              style={{ alignSelf: 'flex-start', fontSize: 14 }}
                               onClick={() =>
                                 left === 0
                                   ? setStock(p, Math.max(p.dailyStock, reserved + 1), `${p.name} vuelve a estar disponible`)

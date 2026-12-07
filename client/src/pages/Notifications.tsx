@@ -133,7 +133,7 @@ export function Notifications() {
                   {info.text}
                 </p>
                 <div className="between">
-                  <span className="muted" style={{ fontSize: 13 }}>
+                  <span className="muted" style={{ fontSize: 14 }}>
                     {fwhen(item.order.updatedAt || item.order.createdAt)}
                   </span>
                   <Link className="link" to={info.to}>

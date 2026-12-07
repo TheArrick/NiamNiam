@@ -7,16 +7,14 @@ import {
   itemsLine,
 } from '../lib/format';
 
-export function OrderCard({ order, seller = false }: { order: any; seller?: boolean }) {
+export function OrderCard({ order, seller = false, onCancel }: { order: any; seller?: boolean; onCancel?: () => void }) {
   const business = order.business || {};
   const unread = seller
     ? order.status === 'pendiente' && !order.seenBySeller
     : !order.seenByClient;
-  return (
-    <Link
-      className="card tap"
-      to={seller ? `/vendedor/pedidos/${order.id}` : `/pedidos/${order.id}`}
-    >
+  const to = seller ? `/vendedor/pedidos/${order.id}` : `/pedidos/${order.id}`;
+  const body = (
+    <>
       <div className="between">
         <b>
           {seller
@@ -44,6 +42,24 @@ export function OrderCard({ order, seller = false }: { order: any; seller?: bool
           {seller ? ' si no respondes' : ''}
         </span>
       ) : null}
+    </>
+  );
+  // Pendiente del cliente: botón "Cancelar" a la vista, sin entrar al detalle.
+  if (onCancel) {
+    return (
+      <div className="card order-card">
+        <Link className="tap" to={to}>
+          {body}
+        </Link>
+        <button type="button" className="btn btn-s btn-sm" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+    );
+  }
+  return (
+    <Link className="card tap" to={to}>
+      {body}
     </Link>
   );
 }

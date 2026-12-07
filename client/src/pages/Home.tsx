@@ -83,7 +83,7 @@ export function Home() {
               return (
                 <Link className="bizcard" to={`/negocio/${business.id}`} key={business.id}>
                   <div className="ph">
-                    <Art kind={business.art} />
+                    <Art kind={business.art} photo={business.photo} />
                   </div>
                   <b>{business.name}</b>
                   <span className="muted">

@@ -61,7 +61,7 @@ export function ProductCard({
     <div className="pcard">
       <Link className="main" to={`/producto/${product.id}`}>
         <div className="ph">
-          <Art kind={product.art} />
+          <Art kind={product.art} photo={product.photo} />
           <AllergenBadges product={product} allergies={allergies} />
           {stock.soldOut ? (
             <div className="sold-out">

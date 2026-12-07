@@ -189,7 +189,7 @@ export function AddressEditor() {
     if (seller && !name.trim()) {
       next.name = 'Ponle un nombre a la sucursal, por ejemplo Sucursal Norte.';
     }
-    if (!address.trim()) next.address = 'Toca el mapa para ubicar la dirección.';
+    if (!address.trim()) next.address = 'Toca el mapa en tu puerta o usa “Usar mi ubicación actual”.';
     setErrors(next);
     if (Object.keys(next).length) return;
     setSaving(true);
@@ -301,7 +301,7 @@ export function AddressEditor() {
         </button>
         {locNote ? <Alert kind={locNote.kind} title={locNote.text} /> : null}
         <Field
-          label={seller ? 'Toca el mapa en la puerta de tu local' : 'Toca el mapa en tu puerta'}
+          label={seller ? 'Toca el mapa en la puerta de tu local o arrastra el pin' : 'Toca el mapa en tu puerta o arrastra el pin'}
           error={errors.address}
         >
           <MapPicker
@@ -312,10 +312,12 @@ export function AddressEditor() {
               setErrors((previous) => ({ ...previous, address: '' }));
             }}
           />
-          <div className="meta" style={{ color: 'var(--texto)', marginTop: 8 }}>
+          {/* La dirección marcada, en grande, para confirmar que sí quedó. */}
+          <div className="card row addr-marked" style={{ gap: 10, marginTop: 8, padding: "12px 14px" }} role="status" aria-live="polite">
             <Icon name="pin" />
-            <span>
-              <b>{address}</b>
+            <span className="grow">
+              <span className="lbl" style={{ display: 'block' }}>Dirección marcada</span>
+              <b style={{ fontSize: 18, lineHeight: '24px' }}>{address || 'Todavía no marcaste el mapa'}</b>
             </span>
           </div>
         </Field>

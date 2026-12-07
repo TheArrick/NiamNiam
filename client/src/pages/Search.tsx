@@ -183,7 +183,7 @@ export function Search() {
                         flex: 'none',
                       }}
                     >
-                      <Art kind={product.art} />
+                      <Art kind={product.art} photo={product.photo} />
                     </span>
                     <span className="grow stack" style={{ gap: 2 }}>
                       <b>{product.name}</b>
@@ -237,7 +237,7 @@ export function Search() {
                         flex: 'none',
                       }}
                     >
-                      <Art kind={business.art} />
+                      <Art kind={business.art} photo={business.photo} />
                     </span>
                     <span className="grow">
                       <b>{business.name}</b>

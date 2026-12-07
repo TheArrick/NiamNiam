@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { usePhotoPicker } from '../../components/UploadPhoto';
 import { Art } from '../../components/Art';
 import { Header } from '../../components/Chrome';
 import { Icon } from '../../components/Icon';
@@ -15,6 +16,7 @@ type SizeForm = { label: string; price: string };
 
 const emptyForm = () => ({
   art: '',
+  photo: '',
   category: '',
   name: '',
   description: '',
@@ -41,6 +43,11 @@ export function ProductForm() {
     : null;
 
   const [form, setForm] = useState(emptyForm);
+  // Tocar el recuadro abre la galería o la cámara directamente.
+  const photo = usePhotoPicker((data) => {
+    setForm((previous) => ({ ...previous, photo: data }));
+    setErrors((previous) => ({ ...previous, art: '' }));
+  });
   const [initFor, setInitFor] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -52,6 +59,7 @@ export function ProductForm() {
       if (!product || initFor === product.id) return;
       setForm({
         art: product.art || '',
+        photo: product.photo || '',
         category: product.category || '',
         name: product.name || '',
         description: product.description || '',
@@ -140,28 +148,28 @@ export function ProductForm() {
 
   const validate = () => {
     const next: Record<string, string> = {};
-    if (!form.art) next.art = 'Elige una foto para tu producto.';
+    if (!form.art && !form.photo) next.art = 'Toca el recuadro para subir una foto, o elige una ilustración.';
     if (!form.category.trim()) {
-      next.category = 'Elige o crea una categoría.';
+      next.category = 'Elige una categoría de la lista o crea una nueva, por ejemplo Tortas.';
     }
-    if (!form.name.trim()) next.name = 'Escribe el nombre del producto.';
+    if (!form.name.trim()) next.name = 'Escribe el nombre del producto, por ejemplo Torta de vainilla.';
     if (!form.sizes.length) {
-      next.sizes = 'Agrega al menos un tamaño o presentación.';
+      next.sizes = 'Agrega al menos un tamaño con su precio, por ejemplo Mediana · Bs 90.';
     }
     form.sizes.forEach((size, index) => {
       if (!size.label.trim()) {
-        next[`size-${index}`] = 'Escribe el tamaño.';
+        next[`size-${index}`] = 'Escribe el tamaño, por ejemplo Mediana o Unidad.';
       }
       const price = Number(size.price);
       if (size.price === '' || !Number.isFinite(price) || price < 0) {
-        next[`price-${index}`] = 'Escribe un precio válido.';
+        next[`price-${index}`] = 'Escribe el precio en Bs, por ejemplo 90.';
       }
     });
     if (form.madeToOrder && form.leadDays < 1) {
-      next.leadDays = 'Los encargos necesitan al menos 1 día de anticipación.';
+      next.leadDays = 'Pon al menos 1 día de anticipación con el botón +.';
     }
     if (form.ready && form.dailyStock < 1) {
-      next.dailyStock = 'Indica al menos 1 unidad lista por día.';
+      next.dailyStock = 'Pon cuántas unidades tienes listas por día (al menos 1) con el botón +.';
     }
     return next;
   };
@@ -174,7 +182,8 @@ export function ProductForm() {
       return;
     }
     const payload = {
-      art: form.art,
+      art: form.art || 'default',
+      photo: form.photo,
       category: form.category.trim(),
       name: form.name.trim(),
       description: form.description.trim(),
@@ -268,8 +277,10 @@ export function ProductForm() {
           <div className="row" style={{ gap: 14 }}>
             <button
               type="button"
-              className="ph"
-              onClick={() => setSheet('art')}
+              className="ph photo-tile"
+              onClick={photo.open}
+              disabled={photo.busy}
+              aria-busy={photo.busy}
               style={{
                 width: 96,
                 height: 96,
@@ -284,37 +295,45 @@ export function ProductForm() {
                 padding: 0,
                 flex: 'none',
               }}
-              aria-label={form.art ? 'Cambiar foto' : 'Elegir foto'}
+              aria-label={form.photo ? 'Cambiar foto' : 'Subir foto'}
             >
-              {form.art ? (
-                <Art kind={form.art} />
+              {photo.busy ? (
+                <span className="spinner" aria-label="Preparando foto" />
+              ) : form.art || form.photo ? (
+                <Art kind={form.art} photo={form.photo} />
               ) : (
                 <span
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: 600,
                     color: 'var(--texto-2)',
                     gap: 4,
                   }}
                 >
                   <Icon name="camera" />
-                  Elegir foto
+                  Subir foto
                 </span>
               )}
             </button>
-            <p className="muted">
-              {form.art
-                ? 'Toca la foto para cambiarla.'
-                : 'Una foto clara ayuda al cliente a decidir.'}
-            </p>
+            <div className="stack" style={{ gap: 6 }}>
+              <p className="muted">
+                {form.photo
+                  ? 'Toca la foto para cambiarla.'
+                  : 'Toca el recuadro para subir una foto desde tu galería o tu cámara.'}
+              </p>
+              <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setSheet('art')}>
+                {form.photo ? 'Quitar foto o usar una ilustración' : 'O usa una ilustración'}
+              </button>
+            </div>
+            {photo.input}
           </div>
         </Field>
 
         <Field
-          label="Categoría"
+          label="Categoría (ej.: Tortas, Sabores, Postres)"
           error={errors.category}
           hint="Si no está la que necesitas, puedes crearla."
         >
@@ -574,26 +593,40 @@ export function ProductForm() {
       </div>
 
       {sheet === 'art' ? (
-        <Sheet title="Elige una foto" onClose={() => setSheet(null)}>
+        <Sheet title="Ilustraciones" onClose={() => setSheet(null)}>
           <p className="muted">
-            Por ahora usamos ilustraciones. Elige la que mejor represente tu
-            producto.
+            Si no tienes una foto, elige la ilustración que mejor represente tu producto.
           </p>
+          {form.photo ? (
+            <button
+              type="button"
+              className="btn btn-g"
+              onClick={() => {
+                set('photo', '');
+                setSheet(null);
+              }}
+            >
+              <Icon name="trash" />
+              Quitar foto y usar ilustración
+            </button>
+          ) : null}
+          <p className="lbl">Ilustraciones</p>
           <div className="art-picker">
             {ART_KINDS.map((kind) => (
               <button
                 type="button"
-                className={`art-opt ${form.art === kind ? 'on' : ''}`}
+                className={`art-opt ${!form.photo && form.art === kind ? 'on' : ''}`}
                 key={kind}
                 onClick={() => {
                   set('art', kind);
+                  set('photo', '');
                   setSheet(null);
                 }}
                 aria-label={`Foto ${kind}`}
-                aria-pressed={form.art === kind}
+                aria-pressed={!form.photo && form.art === kind}
               >
                 <Art kind={kind} />
-                {form.art === kind ? (
+                {!form.photo && form.art === kind ? (
                   <span className="art-check">
                     <Icon name="check" />
                   </span>
@@ -613,6 +646,12 @@ export function ProductForm() {
             value={categoryQuery}
             onChange={(event) => setCategoryQuery(event.target.value)}
           />
+          {!categoryQuery.trim() ? (
+            <p className="hint">
+              <Icon name="plus" />
+              ¿No está? Escribe el nombre arriba, por ejemplo Sabores, y toca Crear.
+            </p>
+          ) : null}
           {canCreate ? (
             <button
               type="button"

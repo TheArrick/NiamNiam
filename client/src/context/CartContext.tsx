@@ -108,6 +108,7 @@ export function CartProvider({ children }) {
                 key,
                 productId: product.id,
                 name: product.name,
+                photo: product.photo || '',
                 art: product.art,
                 size: size.label,
                 price: size.price,

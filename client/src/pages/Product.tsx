@@ -119,7 +119,7 @@ export function ProductPage() {
       <Header title={product.name} right={<CartButton />} />
       <div className="content">
         <div className="hero">
-          <Art kind={product.art} />
+          <Art kind={product.art} photo={product.photo} />
           <AllergenBadges product={product} allergies={user?.allergies || []} />
         </div>
         {mine.length ? (

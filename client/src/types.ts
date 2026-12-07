@@ -37,6 +37,7 @@ export interface Business {
   phone: string;
   email: string;
   distanceKm: number;
+  photo?: string;
   address: string;
   zone: string;
   reference: string;
@@ -64,6 +65,7 @@ export interface Product {
   madeToOrder: boolean;
   leadDays: number;
   dailyStock: number;
+  photo?: string;
   stockByDay?: Record<string, number>;
   allergens: string[];
   art: string;

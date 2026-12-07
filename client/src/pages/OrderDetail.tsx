@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Header } from '../components/Chrome';
+import { CancelOrderSheet } from '../components/CancelOrder';
 import { Icon } from '../components/Icon';
 import { Alert, Empty, Sheet, StatusTag } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
@@ -26,7 +27,6 @@ export function OrderDetail() {
   const { data, loading, error } = useFetch(`/orders/${id}`, [id]);
   const [order, setOrder] = useState<any>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (!data?.order) return;
@@ -242,19 +242,6 @@ export function OrderDetail() {
     );
   }
 
-  const cancel = async () => {
-    setCancelling(true);
-    try {
-      const result = await api(`/orders/${id}`, { method: 'DELETE' });
-      setOrder(result.order);
-      setConfirmCancel(false);
-      toast(`Cancelaste el pedido N.° ${result.order.number}`);
-    } catch (err: any) {
-      toast(err.message || 'No pudimos cancelar el pedido.');
-    } finally {
-      setCancelling(false);
-    }
-  };
 
   const wa =
     order.status === 'aceptado' || order.status === 'listo'
@@ -383,32 +370,14 @@ export function OrderDetail() {
       <div className="footer">{footer}</div>
 
       {confirmCancel ? (
-        <Sheet
-          title="¿Cancelar esta solicitud?"
+        <CancelOrderSheet
+          order={order}
           onClose={() => setConfirmCancel(false)}
-          footer={
-            <>
-              <button
-                className="btn btn-s"
-                onClick={() => setConfirmCancel(false)}
-              >
-                No, mantenerla
-              </button>
-              <button
-                className="btn btn-do"
-                onClick={cancel}
-                disabled={cancelling}
-              >
-                {cancelling ? 'Cancelando…' : 'Sí, cancelar solicitud'}
-              </button>
-            </>
-          }
-        >
-          <p className="muted" style={{ color: 'var(--texto)', fontSize: 15 }}>
-            {business.name} todavía no la respondió, así que puedes cancelarla
-            sin problema. El negocio dejará de verla.
-          </p>
-        </Sheet>
+          onCancelled={(next) => {
+            setOrder(next);
+            setConfirmCancel(false);
+          }}
+        />
       ) : null}
     </div>
   );

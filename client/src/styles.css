@@ -30,7 +30,7 @@
   --t-sub: 700 20px/26px var(--f);
   --t-cuerpo: 400 17px/26px var(--f);
   --t-sec: 400 15px/22px var(--f);
-  --t-etq: 600 13px/18px var(--f);
+  --t-etq: 600 14px/18px var(--f);
   --r: 12px;
   color-scheme: light;
 }
@@ -68,7 +68,7 @@ button { cursor: pointer; }
 .panel-foot { margin: 0; padding: 12px 18px 16px; font-size: 12px; color: var(--texto-2); border-top: 1px solid var(--borde); }
 .stage { display: grid; place-items: center; overflow: auto; padding-block: 20px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .phone { position: relative; width: 390px; height: min(844px, calc(100vh - 40px)); background: var(--crema); border-radius: 44px; box-shadow: 0 0 0 10px #241711, 0 30px 60px rgba(42,26,18,.3); overflow: hidden; display: flex; flex-direction: column; }
-.statusbar { height: 34px; flex: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px 4px; font-size: 13px; font-weight: 700; background: var(--blanco); }
+.statusbar { height: 34px; flex: none; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px 4px; font-size: 14px; font-weight: 700; background: var(--blanco); }
 .sb-icons { letter-spacing: 2px; font-size: 11px; }
 .offline { background: var(--texto); color: #fff; font-size: 13px; padding: 8px 16px; text-align: center; animation: drop .25s ease-out; }
 @keyframes drop { from { transform: translateY(-100%); } to { transform: none; } }
@@ -106,7 +106,7 @@ button { cursor: pointer; }
 .ibtn:active { background: var(--caramelo-2); transform: scale(.94); }
 .ibtn svg { width: 24px; height: 24px; }
 .dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--canela); border: 2px solid var(--blanco); }
-.badge-n { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--canela); color: #fff; font: 700 11px/18px var(--f); text-align: center; }
+.badge-n { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--canela); color: #fff; font: 700 12px/18px var(--f); text-align: center; }
 .bump { animation: bump .45s cubic-bezier(.3,1.6,.5,1); }
 @keyframes bump { 40% { transform: scale(1.35); } }
 .content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px; overscroll-behavior: contain; }
@@ -117,7 +117,7 @@ button { cursor: pointer; }
 .footer > * { flex: 1; }
 .footer.col { flex-direction: column; }
 .tabbar { flex: none; display: flex; background: var(--blanco); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabbar button { flex: 1; border: 0; background: none; padding: 8px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 13px/16px var(--f); color: var(--texto-2); position: relative; }
+.tabbar button { flex: 1; border: 0; background: none; padding: 8px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 14px/17px var(--f); color: var(--texto-2); position: relative; }
 .tabbar button svg { width: 24px; height: 24px; }
 .tabbar button.on { color: var(--canela); font-weight: 800; }
 .tabbar button.on::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--canela); }
@@ -259,10 +259,10 @@ hr.sep { border: 0; border-top: 1px solid var(--borde); margin: 0; width: 100%; 
 .add-fab:disabled { background: var(--dis-bg); color: var(--dis-tx); box-shadow: none; }
 .sold-out { position: absolute; inset: 0; background: rgba(255,251,246,.72); display: grid; place-items: center; }
 .alg { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; gap: 4px; flex-wrap: wrap; pointer-events: none; z-index: 1; }
-.alg span { display: inline-flex; align-items: center; gap: 3px; background: rgba(255,255,255,.96); color: var(--texto); font: 700 12px/16px var(--f); padding: 3px 8px; border-radius: 999px; box-shadow: 0 1px 3px rgba(43,29,22,.22); }
+.alg span { display: inline-flex; align-items: center; gap: 3px; background: rgba(255,255,255,.96); color: var(--texto); font: 700 14px/18px var(--f); padding: 3px 8px; border-radius: 999px; box-shadow: 0 1px 3px rgba(43,29,22,.22); }
 .alg span.me { background: var(--error); color: #fff; }
 .alg span svg { width: 12px; height: 12px; }
-.hero .alg span { font-size: 12px; padding: 4px 10px; }
+.hero .alg span { font-size: 14px; padding: 4px 10px; }
 .tabs { display: flex; background: var(--blanco); border-bottom: 1px solid var(--borde); overflow-x: auto; scrollbar-width: none; flex: none; }
 .tabs button { flex: 1; border: 0; background: none; padding: 12px 10px; font: 600 15px/22px var(--f); color: var(--texto-2); position: relative; white-space: nowrap; }
 .tabs button::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--canela); transform: scaleX(0); transition: transform .25s; }
@@ -444,7 +444,7 @@ button.opt svg { width: 20px; height: 20px; color: var(--canela); }
 .link.small-link { align-self: flex-start; margin-top: 6px; font-size: 15px; }
 label span.opt, .flabel span.opt, legend span.opt { display: inline; padding: 0; border: 0; gap: 0; font-weight: 400; color: var(--texto-2); background: none; cursor: inherit; }
 .biz-photo { display: block; width: 100%; border: 0; padding: 0; cursor: pointer; position: relative; }
-.biz-photo .photo-btn { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; background: rgba(43,29,22,.78); color: #fff; font: 600 13px/1 var(--f); padding: 8px 12px; border-radius: 999px; }
+.biz-photo .photo-btn { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; background: rgba(43,29,22,.78); color: #fff; font: 600 14px/1 var(--f); padding: 8px 12px; border-radius: 999px; }
 .biz-photo .photo-btn svg { width: 16px; height: 16px; }
 .biz-photo:hover .photo-btn { background: rgba(43,29,22,.92); }
 .footer > .stepper { flex: none; }
@@ -452,13 +452,13 @@ label span.opt, .flabel span.opt, legend span.opt { display: inline; padding: 0;
 /* ---------- app Ñam Ñam (React) ---------- */
 .art-svg { display: block; width: 100%; height: 100%; }
 .art-svg svg { width: 100%; height: 100%; display: block; }
-.tabbar a { flex: 1; border: 0; background: none; padding: 8px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 13px/16px var(--f); color: var(--texto-2); position: relative; text-decoration: none; }
+.tabbar a { flex: 1; border: 0; background: none; padding: 8px 2px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 14px/17px var(--f); color: var(--texto-2); position: relative; text-decoration: none; }
 .tabbar a svg { width: 24px; height: 24px; }
 .tabbar a.on { color: var(--canela); font-weight: 800; }
 .tabbar a.on::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--canela); }
 .tabbar a:hover { background: var(--crema); }
 .biz-photo { position: relative; padding: 0; border: 0; width: 100%; }
-.biz-photo .photo-btn { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.94); color: var(--texto); border-radius: 999px; padding: 7px 12px; font: 700 12px/16px var(--f); }
+.biz-photo .photo-btn { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.94); color: var(--texto); border-radius: 999px; padding: 7px 12px; font: 700 14px/18px var(--f); }
 .biz-photo .photo-btn svg { width: 16px; height: 16px; }
 .stockline { font: var(--t-etq); }
 .picker .ph { flex: 1; }
@@ -496,3 +496,23 @@ a.li:active, label.li:active, button.li:active { background: var(--caramelo); }
 /* avisos de error */
 .toast-err { background: var(--error); }
 .toast-err svg { color: #fff; }
+
+/* fotos reales (data URL): aparecen con un fundido al cargar */
+.art-photo { display: block; width: 100%; height: 100%; background: var(--caramelo); }
+.art-photo img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
+.art-photo.is-loaded img { opacity: 1; }
+
+/* tarjeta de producto: en React es un enlace (<a>), en el prototipo un <button> */
+.pcard > a.main { display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%; }
+.pcard > a.main .ph { transition: transform .2s, box-shadow .2s; }
+.pcard > a.main:hover .ph { transform: translateY(-2px); box-shadow: var(--sombra); }
+.pcard > a.main:hover .name { color: var(--canela); }
+
+/* tarjeta de pedido con botón "Cancelar" (pedido pendiente del cliente) */
+.order-card { display: flex; flex-direction: column; gap: 10px; transition: border-color .15s, box-shadow .15s; }
+.order-card:hover { border-color: var(--borde-fuerte); box-shadow: var(--sombra); }
+.order-card > a.tap { display: flex; flex-direction: column; gap: 6px; }
+.order-card > .btn { align-self: flex-start; color: var(--error); border-color: var(--error); }
+
+.addr-marked > svg { width: 24px; height: 24px; color: var(--canela); flex: none; }
+.photo-tile svg { width: 28px; height: 28px; }

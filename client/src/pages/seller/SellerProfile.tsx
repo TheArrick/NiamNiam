@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { UploadPhoto } from '../../components/UploadPhoto';
 import { Art } from '../../components/Art';
 import { Header, TabBar } from '../../components/Chrome';
 import { Icon } from '../../components/Icon';
@@ -89,13 +90,24 @@ export function SellerProfile() {
     try {
       await api(`/businesses/${business.id}`, {
         method: 'PATCH',
-        body: { art: kind },
+        body: { art: kind, photo: '' },
       });
       reload();
       setSheet(null);
       toast('Cambiaste la foto de tu negocio.');
     } catch (err: any) {
-      toast(err.message || 'No pudimos cambiar la foto.');
+      toast(err.message || 'No pudimos cambiar la foto.', { kind: 'error' });
+    }
+  };
+
+  const changePhoto = async (photo: string) => {
+    try {
+      await api(`/businesses/${business.id}`, { method: 'PATCH', body: { photo } });
+      reload();
+      setSheet(null);
+      toast(photo ? 'Cambiaste la foto de tu negocio.' : 'Quitaste la foto de tu negocio.');
+    } catch (err: any) {
+      toast(err.message || 'No pudimos guardar la foto.', { kind: 'error' });
     }
   };
 
@@ -161,7 +173,7 @@ export function SellerProfile() {
           aria-label="Cambiar foto del negocio"
           onClick={() => setSheet('art')}
         >
-          <Art kind={business.art} />
+          <Art kind={business.art} photo={business.photo} />
           <span className="photo-btn">
             <Icon name="camera" />
             Cambiar foto
@@ -336,18 +348,26 @@ export function SellerProfile() {
           <p className="muted">
             Es lo primero que ven los clientes en el inicio y en tu catálogo.
           </p>
+          <UploadPhoto onPhoto={changePhoto} />
+          {business.photo ? (
+            <button type="button" className="btn btn-g" onClick={() => changePhoto('')}>
+              <Icon name="trash" />
+              Quitar foto y usar ilustración
+            </button>
+          ) : null}
+          <p className="lbl">Ilustraciones</p>
           <div className="art-picker">
             {ART_KINDS.map((kind) => (
               <button
                 type="button"
-                className={`art-opt ${business.art === kind ? 'on' : ''}`}
+                className={`art-opt ${!business.photo && business.art === kind ? 'on' : ''}`}
                 key={kind}
                 onClick={() => changeArt(kind)}
                 aria-label={`Foto ${kind}`}
                 aria-pressed={business.art === kind}
               >
                 <Art kind={kind} />
-                {business.art === kind ? (
+                {!business.photo && business.art === kind ? (
                   <span className="art-check">
                     <Icon name="check" />
                   </span>

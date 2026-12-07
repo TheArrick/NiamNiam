@@ -157,7 +157,7 @@ export function SellerCatalog() {
                       flex: 'none',
                     }}
                   >
-                    <Art kind={product.art} />
+                    <Art kind={product.art} photo={product.photo} />
                   </span>
                   <span className="grow">
                     <b>{product.name}</b>
@@ -192,7 +192,7 @@ export function SellerCatalog() {
                 flex: 'none',
               }}
             >
-              <Art kind={selected.art} />
+              <Art kind={selected.art} photo={selected.photo} />
             </span>
             <div className="stack" style={{ gap: 2 }}>
               {selected.sizes.map((size) => (

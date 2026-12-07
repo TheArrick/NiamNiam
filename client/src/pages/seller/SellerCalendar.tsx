@@ -7,6 +7,7 @@ import { Alert, Empty, Sheet, StatusTag } from '../../components/UI';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
 import {
+  DOWL,
   cap,
   dayOf,
   diffDays,
@@ -152,7 +153,7 @@ export function SellerCalendar() {
     );
     patchExceptions(
       [...rest, { date: selected, closed: true, hours: [] }],
-      'Cerraste este día.'
+      `Cerraste el ${DOWL[dayOf(selected).getDay()]}. Nadie podrá pedir para ese día.`
     );
   };
 

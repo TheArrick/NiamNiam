@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BellButton, CartButton, Header, TabBar } from '../components/Chrome';
+import { CancelOrderSheet } from '../components/CancelOrder';
 import { OrderCard } from '../components/OrderCard';
 import { Empty } from '../components/UI';
 import { activeStatus } from '../lib/format';
@@ -9,7 +10,8 @@ import { useFetch } from '../lib/useFetch';
 const TABS = ['Todos', 'Pendientes', 'En curso', 'Terminados'] as const;
 
 export function Orders() {
-  const { data, loading, error } = useFetch('/orders');
+  const { data, loading, error, reload } = useFetch('/orders');
+  const [cancelling, setCancelling] = useState<any>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Todos');
   const orders = data?.orders || [];
 
@@ -101,9 +103,16 @@ export function Orders() {
             icon="wifi"
             title="No pudimos cargar tus pedidos"
             text={error.message || 'Revisa tu conexión e inténtalo otra vez.'}
+            onRetry={reload}
           />
         ) : sorted.length ? (
-          sorted.map((order: any) => <OrderCard order={order} key={order.id} />)
+          sorted.map((order: any) => (
+            <OrderCard
+              order={order}
+              key={order.id}
+              onCancel={order.status === 'pendiente' ? () => setCancelling(order) : undefined}
+            />
+          ))
         ) : (
           <Empty
             icon="receipt"
@@ -118,6 +127,16 @@ export function Orders() {
           </Empty>
         )}
       </div>
+      {cancelling ? (
+        <CancelOrderSheet
+          order={cancelling}
+          onClose={() => setCancelling(null)}
+          onCancelled={() => {
+            setCancelling(null);
+            reload();
+          }}
+        />
+      ) : null}
       <TabBar active="/pedidos" />
     </div>
   );
