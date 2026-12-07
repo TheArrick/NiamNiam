@@ -4,7 +4,10 @@ import { Icon } from './Icon';
 import { bs, fd } from '../lib/format';
 
 export function AllergenBadges({ product, allergies = [], row = false }: any) {
-  if (!product?.allergens?.length) return null;
+  if (!product?.allergens?.length) {
+    // En la grilla reservamos el espacio para que todas las fotos queden alineadas.
+    return row ? <div className="alg-row" aria-hidden="true" /> : null;
+  }
   return (
     <div className={row ? 'alg-row' : 'alg'} aria-label={`Contiene: ${product.allergens.join(', ')}`}>
       {product.allergens.map((allergen: string) => {
@@ -60,6 +63,8 @@ export function ProductCard({
   return (
     <div className="pcard">
       <Link className="main" to={`/producto/${product.id}`}>
+        {/* Alérgenos encima de la foto (no sobre ella), en una fila deslizable. */}
+        <AllergenBadges product={product} allergies={allergies} row />
         <div className="ph">
           <Art kind={product.art} photo={product.photo} />
           {stock.soldOut ? (
@@ -68,8 +73,6 @@ export function ProductCard({
             </div>
           ) : null}
         </div>
-        {/* Alérgenos debajo de la foto, en una fila deslizable, para no taparla. */}
-        <AllergenBadges product={product} allergies={allergies} row />
         <span className="name">{product.name}</span>
         <span className="price num">
           {product.sizes?.length > 1 ? 'Desde ' : ''}
