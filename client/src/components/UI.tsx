@@ -65,9 +65,9 @@ export function Alert({ kind = 'i', title, children }: any) {
   );
 }
 
-export function Stepper({ value, onChange, min = 1, max = 20, label = 'Cantidad' }: any) {
+export function Stepper({ value, onChange, min = 1, max = 20, label = 'Cantidad', small = false }: any) {
   return (
-    <div className="stepper" role="group" aria-label={label}>
+    <div className={`stepper ${small ? 'sm' : ''}`} role="group" aria-label={label}>
       <button
         type="button"
         onClick={() => onChange(Math.max(min, value - 1))}

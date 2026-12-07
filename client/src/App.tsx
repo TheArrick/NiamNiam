@@ -30,6 +30,7 @@ import { SellerCalendar } from './pages/seller/SellerCalendar';
 import { SellerCatalog } from './pages/seller/SellerCatalog';
 import { ProductForm } from './pages/seller/ProductForm';
 import { SellerProfile } from './pages/seller/SellerProfile';
+import { SellerStock } from './pages/seller/SellerStock';
 import { SellerHours } from './pages/seller/SellerHours';
 
 function StatusBar() {
@@ -136,6 +137,7 @@ function Frame() {
                     path="vendedor/catalogo"
                     element={<SellerCatalog />}
                   />
+                  <Route path="vendedor/stock" element={<SellerStock />} />
                   <Route
                     path="vendedor/catalogo/nuevo"
                     element={<ProductForm />}

@@ -12,15 +12,13 @@ export function Notifications() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const seller = user?.role === 'seller';
-  const { orders, setOrders, notifications } = useNotifications(
-    seller ? '/orders/incoming' : '/orders/mine'
-  );
+  const { orders, setOrders, notifications } = useNotifications('/orders');
 
   useEffect(() => {
     const unread = notifications.filter((item) => item.unread);
     if (!unread.length) return;
     unread.forEach((item) => {
-      api(`/orders/${item.order.id}/seen`, { method: 'POST' }).catch(() => {});
+      api(`/orders/${item.order.id}`, { method: 'PATCH', body: { seen: true } }).catch(() => {});
     });
     const ids = new Set(unread.map((item) => item.order.id));
     setOrders((previous: any[]) =>

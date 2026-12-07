@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Header } from '../components/Chrome';
 import { Icon } from '../components/Icon';
 import { ErrorBanner, Field } from '../components/UI';
@@ -34,7 +34,7 @@ export function Register() {
   const { user, register } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState<'role' | 'form'>('role');
-  const [role, setRole] = useState<'client' | 'seller'>('client');
+  const [role, setRole] = useState<'client' | 'seller' | ''>('');
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -137,12 +137,9 @@ export function Register() {
               </label>
             ))}
           </div>
-          <Link className="link" to="/login">
-            Ya tengo cuenta
-          </Link>
         </div>
         <div className="footer">
-          <button className="btn btn-p" onClick={() => setStep('form')}>
+          <button className="btn btn-p" onClick={() => setStep('form')} disabled={!role}>
             Siguiente
           </button>
         </div>

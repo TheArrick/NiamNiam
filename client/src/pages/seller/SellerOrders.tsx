@@ -10,7 +10,7 @@ import { useFetch } from '../../lib/useFetch';
 const TABS = ['Pendientes', 'Por entregar', 'Historial'] as const;
 
 export function SellerOrders() {
-  const { data, loading, error } = useFetch('/orders/incoming');
+  const { data, loading, error } = useFetch('/orders');
   const [tab, setTab] = useState<(typeof TABS)[number]>('Pendientes');
   const orders = data?.orders || [];
 
@@ -66,7 +66,6 @@ export function SellerOrders() {
     <div className="scr">
       <Header
         title={business.name || 'Pedidos recibidos'}
-        big
         back={false}
         right={<BellButton unread={unread} />}
       />
@@ -81,7 +80,7 @@ export function SellerOrders() {
             onClick={() => setTab(item)}
           >
             {item}
-            {item !== 'Historial' ? <span className="cnt">{count(item)}</span> : null}
+            {item !== 'Historial' ? <span className="cnt"> {count(item)}</span> : null}
           </button>
         ))}
       </div>

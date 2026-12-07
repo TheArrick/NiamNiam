@@ -142,12 +142,12 @@ export function AddressEditor() {
           reference: reference.trim(),
           pin,
         };
-        const data = isNew
-          ? await api('/auth/me/addresses', { method: 'POST', body: payload })
-          : await api(`/auth/me/addresses/${editing.id}`, {
-              method: 'PATCH',
-              body: payload,
-            });
+        // Las direcciones se guardan completas en PATCH /users/me.
+        const current = user?.addresses || [];
+        const addresses = isNew
+          ? [...current, payload]
+          : current.map((item: any) => (item.id === editing.id ? { ...item, ...payload } : item));
+        const data = await api('/users/me', { method: 'PATCH', body: { addresses } });
         setUser(data.user);
         if (isNew && params.get('from') === 'cart') {
           const created = data.user.addresses[data.user.addresses.length - 1];
@@ -185,9 +185,8 @@ export function AddressEditor() {
           body: { locations },
         });
       } else {
-        const data = await api(`/auth/me/addresses/${editing.id}`, {
-          method: 'DELETE',
-        });
+        const addresses = (user?.addresses || []).filter((item: any) => item.id !== editing.id);
+        const data = await api('/users/me', { method: 'PATCH', body: { addresses } });
         setUser(data.user);
         if (params.get('from') === 'cart') {
           update({ addressId: data.user.addresses[0]?.id || null });

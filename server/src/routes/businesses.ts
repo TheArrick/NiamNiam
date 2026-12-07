@@ -1,243 +1,111 @@
+// Negocios:
+//   GET   /api/businesses              catálogo (?rubro=&q=), los más cercanos primero
+//   GET   /api/businesses/mine         mi negocio, con sus productos (vendedor)
+//   GET   /api/businesses/:id          negocio (id o slug) con sus productos
+//   PATCH /api/businesses/:id          editar mi negocio (datos, horario, sucursales)
+//   POST  /api/businesses/:id/availability  días y horas que se pueden elegir para un carrito
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { Business } from '../models/Business.js';
-import { Product } from '../models/Product.js';
-import { Order } from '../models/Order.js';
-import { asyncHandler, requireAuth, requireRole } from '../middleware/auth.js';
-import { addDays, nowHM } from '../services/dates.js';
-import {
-  ACTIVE_STATUSES,
-  available,
-  dayCheck,
-  hoursOn,
-  nextAvailable,
-  slotsFor,
-} from '../services/rules.js';
-import { cleanPhone, uniqueSlug } from '../services/util.js';
+import { Business, Order, Product } from '../models.js';
+import { fail, requireAuth, requireRole, wrap } from '../auth.js';
+import { ACTIVE, addDays, available, dayCheck, hoursOn, slotsFor } from '../rules.js';
+import { digits, uniqueSlug } from './auth.js';
 
 const router = Router();
+const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const isObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
-const escapeRegex = (value) =>
-  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Un negocio aparece en el catálogo cuando tiene al menos un producto. */
+export const visibleIds = () => Product.distinct('business', { active: true });
 
-/** GET /api/businesses — catálogo público */
-router.get(
-  '/',
-  asyncHandler(async (req, res) => {
-    const { rubro, q } = req.query;
-    const filter: any = {};
-    if (rubro && rubro !== 'Todos') filter.rubro = rubro;
-    if (q) {
-      const rx = new RegExp(escapeRegex(q), 'i');
-      filter.$or = [{ name: rx }, { rubro: rx }, { description: rx }];
-    }
-    const businesses = await Business.find(filter).sort({ distanceKm: 1 });
-    res.json({ businesses });
-  })
-);
+/* ---------- rutas ---------- */
+router.get('/', wrap(async (req, res) => {
+  const filter: any = { _id: { $in: await visibleIds() } };
+  if (req.query.rubro && req.query.rubro !== 'Todos') filter.rubro = req.query.rubro;
+  if (req.query.q) filter.name = new RegExp(escapeRegex(req.query.q), 'i');
+  const businesses = await Business.find(filter).sort({ distanceKm: 1 });
+  res.json({ businesses });
+}));
 
-/** GET /api/businesses/mine — negocio del vendedor */
-router.get(
-  '/mine',
-  requireAuth,
-  requireRole('seller'),
-  asyncHandler(async (req, res) => {
-    if (!req.user.business) {
-      return res.status(404).json({ error: 'Aún no tienes un negocio.' });
-    }
-    const business = await Business.findById(req.user.business);
-    if (!business) {
-      return res.status(404).json({ error: 'Aún no tienes un negocio.' });
-    }
-    const products = await Product.find({ business: business._id }).sort({
-      createdAt: 1,
-    });
-    const orders = await Order.find({ business: business._id }).select(
-      'status date time'
-    );
-    res.json({ business, products, orders });
-  })
-);
+router.get('/mine', requireAuth, requireRole('seller'), wrap(async (req, res) => {
+  const business = await Business.findById(req.user.business);
+  if (!business) fail(404, 'Aún no tienes un negocio.');
+  const products = await Product.find({ business: business._id, active: true }).sort({ createdAt: 1 });
+  res.json({ business, products, visible: products.length > 0 });
+}));
 
 async function findBusiness(idOrSlug) {
-  if (isObjectId(idOrSlug)) {
-    const byId = await Business.findById(idOrSlug);
-    if (byId) return byId;
-  }
-  return Business.findOne({ slug: String(idOrSlug).toLowerCase() });
+  const business = mongoose.isValidObjectId(idOrSlug)
+    ? await Business.findById(idOrSlug)
+    : await Business.findOne({ slug: String(idOrSlug).toLowerCase() });
+  if (!business) fail(404, 'Negocio no encontrado.');
+  return business;
 }
 
-/** GET /api/businesses/:id — detalle + catálogo */
-router.get(
-  '/:id',
-  asyncHandler(async (req, res) => {
-    const business = await findBusiness(req.params.id);
-    if (!business) {
-      return res.status(404).json({ error: 'Negocio no encontrado.' });
-    }
-    const products = await Product.find({
-      business: business._id,
-      active: true,
-    }).sort({ recommended: -1, createdAt: 1 });
-    res.json({ business, products });
-  })
-);
+router.get('/:id', wrap(async (req, res) => {
+  const business = await findBusiness(req.params.id);
+  const products = await Product.find({ business: business._id, active: true }).sort({ recommended: -1, createdAt: 1 });
+  res.json({ business, products });
+}));
 
-/** POST /api/businesses/:id/availability — días y horarios disponibles */
-router.post(
-  '/:id/availability',
-  asyncHandler(async (req, res) => {
-    const business = await findBusiness(req.params.id);
-    if (!business) {
-      return res.status(404).json({ error: 'Negocio no encontrado.' });
-    }
+router.patch('/:id', requireAuth, requireRole('seller'), wrap(async (req, res) => {
+  const business = await findBusiness(req.params.id);
+  if (String(business.owner) !== String(req.user._id)) fail(403, 'No puedes editar este negocio.');
+  const body = req.body || {};
 
-    const requested = Array.isArray(req.body?.items) ? req.body.items : [];
-    const days = Math.min(Math.max(Number(req.body?.days) || 60, 1), 90);
-    const ids = requested
-      .map((item) => item.product)
-      .filter((id) => isObjectId(id));
-    const products = await Product.find({
-      _id: { $in: ids },
-      business: business._id,
-      active: true,
+  if (body.name !== undefined) {
+    if (!String(body.name).trim()) fail(400, 'Escribe el nombre del negocio.');
+    business.name = String(body.name).trim();
+    business.slug = await uniqueSlug(body.name, business._id);
+  }
+  if (body.phone !== undefined) business.phone = digits(body.phone);
+  for (const key of ['rubro', 'description', 'art', 'week', 'exceptions', 'categories']) {
+    if (body[key] !== undefined) business[key] = body[key];
+  }
+  if (Array.isArray(body.locations)) {
+    const locations = body.locations.filter((l) => String(l.name || '').trim());
+    if (!locations.length) fail(400, 'El negocio necesita al menos una sucursal.');
+    business.locations = locations.map(({ id, ...l }) => (id ? { ...l, _id: id } : l));
+    // La primera sucursal es la dirección principal del negocio.
+    Object.assign(business, {
+      address: locations[0].address || '',
+      zone: locations[0].zone || '',
+      reference: locations[0].reference || '',
+      pin: locations[0].pin || business.pin,
     });
-    const byId = new Map(products.map((p) => [String(p._id), p]));
+  }
+  await business.save();
+  res.json({ business });
+}));
 
-    const items = requested
-      .map((item) => ({
-        product: byId.get(String(item.product)),
-        qty: Math.max(1, Number(item.qty) || 1),
-      }))
-      .filter((item) => item.product);
+router.post('/:id/availability', wrap(async (req, res) => {
+  const business = await findBusiness(req.params.id);
+  const wanted = Array.isArray(req.body?.items) ? req.body.items : [];
+  const products = await Product.find({
+    _id: { $in: wanted.map((i) => i.product).filter(mongoose.isValidObjectId) },
+    business: business._id,
+  });
+  const items = wanted
+    .map((i) => ({ product: products.find((p) => String(p._id) === String(i.product)), qty: Math.max(1, Number(i.qty) || 1) }))
+    .filter((i) => i.product);
+  const orders = await Order.find({ business: business._id, status: { $in: [...ACTIVE, 'entregado'] } });
 
-    const activeOrders = await Order.find({
-      business: business._id,
-      status: { $in: ACTIVE_STATUSES },
+  const days = Math.min(Math.max(Number(req.body?.days) || 60, 1), 90);
+  const calendar = [];
+  for (let n = 0; n < days; n += 1) {
+    const date = addDays(n);
+    const reason = items.length
+      ? dayCheck(business, date, items, orders)
+      : !hoursOn(business, date) ? 'El negocio no atiende ese día.' : !slotsFor(business, date).length ? 'Ya no quedan horarios para ese día.' : null;
+    calendar.push({
+      date,
+      ok: !reason,
+      reason,
+      hours: hoursOn(business, date),
+      slots: slotsFor(business, date),
+      available: items.map(({ product }) => ({ product: String(product._id), left: available(product, date, orders), usesStock: product.ready })),
     });
-    const now = nowHM();
-
-    const calendar = [];
-    for (let n = 0; n < days; n += 1) {
-      const date = addDays(n);
-      const hours = hoursOn(business, date);
-      let reason = null;
-      if (items.length) {
-        reason = dayCheck(business, date, items, activeOrders, now);
-      } else if (!hours) {
-        reason = 'El negocio no atiende ese día.';
-      }
-      const slots = slotsFor(business, date, now);
-      if (!reason && !slots.length) {
-        reason = 'Ya no quedan horarios para ese día.';
-      }
-      const availableProducts = items.map(({ product }) => ({
-        product: String(product._id),
-        left: available(product, date, activeOrders),
-        usesStock: product.ready,
-      }));
-      calendar.push({
-        date,
-        ok: !reason,
-        reason,
-        slots,
-        hours,
-        available: availableProducts,
-      });
-    }
-
-    const first = calendar.find((day) => day.ok);
-    res.json({ calendar, nextAvailable: first?.date || null, now });
-  })
-);
-
-/** PATCH /api/businesses/:id — configuración del negocio */
-router.patch(
-  '/:id',
-  requireAuth,
-  requireRole('seller'),
-  asyncHandler(async (req, res) => {
-    const business = await findBusiness(req.params.id);
-    if (!business) {
-      return res.status(404).json({ error: 'Negocio no encontrado.' });
-    }
-    if (String(business.owner) !== String(req.user._id)) {
-      return res.status(403).json({ error: 'No puedes editar este negocio.' });
-    }
-
-    const body = req.body || {};
-    if (body.name !== undefined) {
-      if (!String(body.name).trim()) {
-        return res.status(400).json({ error: 'El nombre es obligatorio.' });
-      }
-      business.name = String(body.name).trim();
-      business.slug = await uniqueSlug(Business, body.name, business._id);
-    }
-    if (body.rubro !== undefined) business.rubro = body.rubro;
-    if (body.description !== undefined) business.description = body.description;
-    if (body.phone !== undefined) business.phone = cleanPhone(body.phone);
-    if (body.address !== undefined) business.address = body.address;
-    if (body.zone !== undefined) business.zone = body.zone;
-    if (body.reference !== undefined) business.reference = body.reference;
-    if (Array.isArray(body.pin)) business.pin = body.pin;
-    if (body.art !== undefined) business.art = body.art;
-    if (body.week && typeof body.week === 'object') business.week = body.week;
-    if (Array.isArray(body.exceptions)) {
-      business.exceptions = body.exceptions
-        .filter((exception) => /^\d{4}-\d{2}-\d{2}$/.test(exception.date))
-        .map((exception) => ({
-          date: exception.date,
-          closed: exception.closed !== false,
-          hours: Array.isArray(exception.hours) ? exception.hours : [],
-        }));
-    }
-    if (Array.isArray(body.categories)) {
-      business.categories = body.categories.map(String);
-    }
-    if (Array.isArray(body.locations)) {
-      const locations = body.locations
-        .filter((location) => String(location.name || '').trim())
-        .map((location) => ({
-          name: String(location.name).trim(),
-          address: location.address || '',
-          zone: location.zone || '',
-          reference: location.reference || '',
-          pin: Array.isArray(location.pin) ? location.pin : [50, 50],
-        }));
-      if (!locations.length) {
-        return res
-          .status(400)
-          .json({ error: 'El negocio necesita al menos una sucursal.' });
-      }
-      business.locations = locations;
-    }
-
-    await business.save();
-    res.json({ business });
-  })
-);
-
-/** GET /api/businesses/:id/next-date — próxima fecha para un producto */
-router.get(
-  '/:id/next-date',
-  asyncHandler(async (req, res) => {
-    const business = await findBusiness(req.params.id);
-    if (!business) {
-      return res.status(404).json({ error: 'Negocio no encontrado.' });
-    }
-    const product = await Product.findOne({
-      _id: req.query.product,
-      business: business._id,
-      active: true,
-    });
-    if (!product) return res.status(404).json({ error: 'Producto no encontrado.' });
-    const activeOrders = await Order.find({
-      business: business._id,
-      status: { $in: ACTIVE_STATUSES },
-    });
-    res.json({ date: nextAvailable(business, product, activeOrders) });
-  })
-);
+  }
+  res.json({ calendar, nextAvailable: calendar.find((d) => d.ok)?.date || null });
+}));
 
 export default router;

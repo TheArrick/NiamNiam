@@ -8,7 +8,7 @@ import { Alert, Empty, ErrorBanner, Field, Sheet } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { api } from '../lib/api';
-import { bs, dayOf, fd, fdl, isoOf, toMin, todayIso } from '../lib/format';
+import { bs, dayOf, fd, fdl, isoOf, toMin, todayIso, diffDays } from '../lib/format';
 import { useFetch } from '../lib/useFetch';
 import type { Availability, Business } from '../types';
 
@@ -473,7 +473,14 @@ export function CartPage() {
             selected={cart.date}
             dayInfo={(iso: string) => {
               const day = dayInfo.get(iso);
-              if (!day) return {};
+              // Días fuera del calendario de disponibilidad: pasados o muy lejanos.
+              if (!day) {
+                return {
+                  disabled: true,
+                  className: 'off',
+                  label: diffDays(iso) < 0 ? 'Ese día ya pasó.' : 'Todavía no se puede pedir para ese día.',
+                };
+              }
               if (!day.ok) {
                 return {
                   disabled: true,

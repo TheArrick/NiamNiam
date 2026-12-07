@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Header, TabBar } from '../components/Chrome';
 import { Icon } from '../components/Icon';
 import { ErrorBanner, Field, Sheet } from '../components/UI';
+import { DeleteAccount } from '../components/DeleteAccount';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
@@ -43,7 +44,7 @@ export function Profile() {
     }
     setSaving(true);
     try {
-      const data = await api('/auth/me', {
+      const data = await api('/users/me', {
         method: 'PATCH',
         body: {
           name: form.name.trim(),
@@ -66,8 +67,8 @@ export function Profile() {
       ? current.filter((item) => item !== allergy)
       : [...current, allergy];
     try {
-      const data = await api('/auth/me/allergies', {
-        method: 'PUT',
+      const data = await api('/users/me', {
+        method: 'PATCH',
         body: { allergies: next },
       });
       setUser(data.user);
@@ -122,7 +123,12 @@ export function Profile() {
           <Field
             label="Celular con WhatsApp"
             htmlFor="pphone"
-            hint="Aquí te llegan los resúmenes de tus pedidos aceptados."
+            hint={
+              <>
+                <Icon name="wa" />
+                Aquí te llegan los resúmenes de tus pedidos aceptados
+              </>
+            }
           >
             <input
               className="inp"
@@ -226,6 +232,7 @@ export function Profile() {
           <Icon name="logout" />
           Cerrar sesión
         </button>
+        <DeleteAccount />
       </div>
       <TabBar active="/perfil" />
 

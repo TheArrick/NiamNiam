@@ -1,45 +1,28 @@
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
-import { CLIENT_ORIGIN, RUBROS, ZONAS, CATEGORIAS, ALERGENOS, MOTIVOS } from './config.js';
+import { CLIENT_ORIGINS } from './config.js';
 import authRoutes from './routes/auth.js';
 import businessRoutes from './routes/businesses.js';
 import productRoutes from './routes/products.js';
 import orderRoutes from './routes/orders.js';
 
 export const app = express();
-
+app.disable('x-powered-by');
 app.use(
   cors({
-    origin: (origin, callback) => {
-      if (!origin || origin === CLIENT_ORIGIN || /^http:\/\/localhost:\d+$/.test(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('Origen no permitido por CORS.'));
-    },
+    origin: (origin, done) =>
+      done(null, !origin || CLIENT_ORIGINS.includes(origin) || /^http:\/\/localhost:\d+$/.test(origin)),
   })
 );
-app.use(express.json({ limit: '1mb' }));
+// Las fotos llegan como texto (data URL ya achicada en el teléfono).
+app.use(express.json({ limit: '2mb' }));
 
 app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-    time: new Date().toISOString(),
-  });
+  res.json({ ok: true, database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' });
 });
 
-app.get('/api/config', (_req, res) => {
-  res.json({
-    rubros: RUBROS,
-    zonas: ZONAS,
-    categorias: CATEGORIAS,
-    alergenos: ALERGENOS,
-    motivos: MOTIVOS,
-  });
-});
-
-app.use('/api/auth', authRoutes);
+app.use('/api', authRoutes); // /auth/register, /auth/login, /users/me
 app.use('/api/businesses', businessRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
@@ -48,12 +31,22 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada.' });
 });
 
+// Todos los errores llegan aquí y salen con un mensaje que la app puede mostrar.
 app.use((err, _req, res, _next) => {
-  console.error(err);
-  const status = err.status || (err.name === 'ValidationError' ? 400 : 500);
-  const message =
-    status === 500
-      ? 'Ocurrió un error inesperado. Intenta de nuevo.'
-      : err.message;
+  let status = err.status || 500;
+  let message = err.message;
+  if (err.name === 'ValidationError' || err.name === 'CastError') status = 400;
+  if (err.code === 11000) {
+    status = 409;
+    message = 'Ya existe un registro con esos datos.';
+  }
+  if (err.type === 'entity.too.large') {
+    status = 413;
+    message = 'La foto es muy pesada. Prueba con otra.';
+  }
+  if (status >= 500) {
+    console.error(err);
+    message = 'Ocurrió un error inesperado. Intenta de nuevo.';
+  }
   res.status(status).json({ error: message });
 });

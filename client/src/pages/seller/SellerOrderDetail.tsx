@@ -34,7 +34,7 @@ export function SellerOrderDetail() {
     if (!data?.order) return;
     setOrder(data.order);
     if (!data.order.seenBySeller) {
-      api(`/orders/${id}/seen`, { method: 'POST' }).catch(() => {});
+      api(`/orders/${id}`, { method: 'PATCH', body: { seen: true } }).catch(() => {});
     }
   }, [data, id]);
 
@@ -77,9 +77,10 @@ export function SellerOrderDetail() {
   const act = async (action: string, body?: any) => {
     setBusy(true);
     try {
-      const result = await api(`/orders/${id}/${action}`, {
-        method: 'POST',
-        body,
+      const status = { accept: 'aceptado', reject: 'rechazado', ready: 'listo', delivered: 'entregado' }[action];
+      const result = await api(`/orders/${id}`, {
+        method: 'PATCH',
+        body: { ...body, status },
       });
       setOrder(result.order);
       if (action === 'accept') {

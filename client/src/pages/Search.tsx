@@ -23,7 +23,7 @@ export function Search() {
   });
   if (max) query.set('maxPrice', '100');
 
-  const { data, loading, error } = useFetch(term ? `/products/search?${query}` : null, [
+  const { data, loading, error } = useFetch(term ? `/products?${query}` : null, [
     term,
     type,
     sort,

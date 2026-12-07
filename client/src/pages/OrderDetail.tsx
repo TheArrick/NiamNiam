@@ -32,7 +32,7 @@ export function OrderDetail() {
     if (!data?.order) return;
     setOrder(data.order);
     if (!data.order.seenByClient) {
-      api(`/orders/${id}/seen`, { method: 'POST' }).catch(() => {});
+      api(`/orders/${id}`, { method: 'PATCH', body: { seen: true } }).catch(() => {});
     }
   }, [data, id]);
 
@@ -245,7 +245,7 @@ export function OrderDetail() {
   const cancel = async () => {
     setCancelling(true);
     try {
-      const result = await api(`/orders/${id}/cancel`, { method: 'POST' });
+      const result = await api(`/orders/${id}`, { method: 'DELETE' });
       setOrder(result.order);
       setConfirmCancel(false);
       toast(`Cancelaste el pedido N.° ${result.order.number}`);

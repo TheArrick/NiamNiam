@@ -36,7 +36,8 @@ export function SellerHours() {
   const { toast } = useToast();
   const { data, loading, error, reload } = useFetch('/businesses/mine');
   const business = data?.business;
-  const orders = data?.orders || [];
+  // Pedidos del negocio: para avisar si un cambio de horario afecta a alguno.
+  const orders = useFetch('/orders').data?.orders || [];
 
   const [week, setWeek] = useState<Week>({});
   const [exceptions, setExceptions] = useState<Exception[]>([]);

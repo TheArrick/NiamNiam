@@ -156,10 +156,10 @@ NiamNiam/
 │       ├── app.ts               # Express app y middlewares
 │       ├── index.ts             # Conexión a Mongo y arranque
 │       ├── config.ts            # Variables de entorno y catálogos
-│       ├── middleware/auth.ts   # JWT y control de roles
-│       ├── models/              # User, Business, Product, Order, Counter
-│       ├── routes/              # auth, businesses, products, orders
-│       ├── services/            # Reglas de fechas, stock y utilidades
+│       ├── auth.ts              # JWT: firmar token, requireAuth, requireRole
+│       ├── models.ts            # User, Business, Product, Order (Mongoose)
+│       ├── rules.ts             # Horario, fechas y stock por día
+│       ├── routes/              # auth (usuarios), businesses, products, orders
 │       └── seed/                # Datos demo (raw.json + index.ts)
 ├── package.json                 # Workspaces y scripts raíz
 └── server/.env.example
@@ -169,7 +169,7 @@ NiamNiam/
 
 ## Reglas del negocio
 
-Estas reglas viven en `server/src/services/rules.ts` y `dates.ts`, y el cliente las refleja para
+Estas reglas viven en `server/src/rules.ts`, y el cliente las refleja para
 mostrar disponibilidad:
 
 - **Horario de atención**: semanal (`week`) más excepciones por fecha (`exceptions`). Una
@@ -207,63 +207,51 @@ Authorization: Bearer <token>
 
 El token se obtiene en `POST /api/auth/login` o `POST /api/auth/register`.
 
-### Autenticación — `/api/auth`
+Cada usuario solo ve y cambia lo suyo: el cliente sus pedidos y su perfil; el vendedor
+su negocio, su catálogo y los pedidos que le hicieron. Lo ajeno responde `403`.
 
-| Método   | Ruta                             | Descripción                             |
-| -------- | -------------------------------- | --------------------------------------- |
-| `POST`   | `/register`                      | Registro de cliente o vendedor.          |
-| `POST`   | `/login`                         | Inicio de sesión; devuelve token y usuario. |
-| `GET`    | `/me`                            | Usuario autenticado.                     |
-| `PATCH`  | `/me`                            | Actualiza nombre, teléfono, etc.         |
-| `PUT`    | `/me/allergies`                  | Reemplaza alergias del cliente.          |
-| `POST`   | `/me/addresses`                  | Agrega dirección.                        |
-| `PATCH`  | `/me/addresses/:addressId`       | Edita dirección.                         |
-| `DELETE` | `/me/addresses/:addressId`       | Elimina dirección.                       |
-| `GET`    | `/demo-accounts`                 | Credenciales demo.                       |
-| `GET`    | `/slug-suggestion/:name`         | Sugiere slug de negocio disponible.      |
+### Usuarios (CRUD) — `/api`
+
+| Método   | Ruta                    | Descripción                                                  |
+| -------- | ----------------------- | ------------------------------------------------------------ |
+| `POST`   | `/auth/register`        | Crea cliente o vendedor (el vendedor recibe su negocio).     |
+| `POST`   | `/auth/login`           | Devuelve token y usuario.                                    |
+| `GET`    | `/auth/demo-accounts`   | Credenciales demo.                                           |
+| `GET`    | `/users/me`             | Mi usuario.                                                  |
+| `PATCH`  | `/users/me`             | Edita nombre, correo, celular, contraseña, alergias y direcciones. |
+| `DELETE` | `/users/me`             | Borra mi cuenta (y mi negocio, si soy vendedor).             |
 
 ### Negocios — `/api/businesses`
 
-| Método   | Ruta                    | Descripción                                         |
-| -------- | ----------------------- | --------------------------------------------------- |
-| `GET`    | `/`                     | Lista/busca negocios (`?q=`).                       |
-| `GET`    | `/mine`                 | Negocio, productos y pedidos del vendedor.          |
-| `GET`    | `/:id`                  | Detalle de negocio por id o slug, con catálogo.     |
-| `POST`   | `/:id/availability`     | Calendario y horarios disponibles para un carrito.  |
-| `PATCH`  | `/:id`                  | Edita datos, arte, horario, excepciones o sucursales. |
-| `GET`    | `/:id/next-date`        | Próxima fecha disponible para un producto.          |
+| Método   | Ruta                | Descripción                                          |
+| -------- | ------------------- | ---------------------------------------------------- |
+| `GET`    | `/`                 | Catálogo (`?rubro=&q=`), los más cercanos primero.   |
+| `GET`    | `/mine`             | Mi negocio y mis productos (vendedor).               |
+| `GET`    | `/:id`              | Negocio por id o slug, con su catálogo.              |
+| `PATCH`  | `/:id`              | Edita mi negocio: datos, horario, sucursales.        |
+| `POST`   | `/:id/availability` | Días y horas disponibles para un carrito.            |
 
-### Productos — `/api/products`
+### Productos (CRUD) — `/api/products`
 
-| Método   | Ruta        | Descripción                                   |
-| -------- | ----------- | --------------------------------------------- |
-| `GET`    | `/search`   | Búsqueda de productos (`?q=`).                |
-| `GET`    | `/:id`      | Detalle de producto.                          |
-| `POST`   | `/`         | Crea producto (vendedor).                     |
-| `PATCH`  | `/:id`      | Edita producto (vendedor).                    |
-| `DELETE` | `/:id`      | Desactiva producto (soft delete, vendedor).   |
+| Método   | Ruta   | Descripción                                                   |
+| -------- | ------ | ------------------------------------------------------------- |
+| `GET`    | `/`    | Búsqueda (`?q=&type=products\|businesses&sort=&maxPrice=`).   |
+| `GET`    | `/:id` | Detalle.                                                      |
+| `POST`   | `/`    | Crea (vendedor).                                              |
+| `PATCH`  | `/:id` | Edita, incluido el stock de un día (`stockByDay`).            |
+| `DELETE` | `/:id` | Lo saca del catálogo.                                         |
 
-### Pedidos — `/api/orders`
+### Pedidos (CRUD) — `/api/orders`
 
-| Método   | Ruta              | Descripción                                         |
-| -------- | ----------------- | --------------------------------------------------- |
-| `POST`   | `/`               | Crea solicitud de pedido (cliente).                 |
-| `GET`    | `/mine`           | Pedidos del cliente autenticado.                    |
-| `GET`    | `/incoming`       | Pedidos recibidos por el vendedor.                  |
-| `GET`    | `/:id`            | Detalle de un pedido (cliente dueño o vendedor).    |
-| `POST`   | `/:id/seen`       | Marca el pedido como visto.                         |
-| `POST`   | `/:id/accept`     | Vendedor acepta.                                    |
-| `POST`   | `/:id/reject`     | Vendedor rechaza con motivo.                        |
-| `POST`   | `/:id/ready`      | Vendedor marca listo para retiro/entrega.           |
-| `POST`   | `/:id/delivered`  | Vendedor marca entregado.                           |
-| `POST`   | `/:id/cancel`     | Cliente cancela un pedido pendiente/aceptado.       |
+| Método   | Ruta   | Descripción                                                                 |
+| -------- | ------ | --------------------------------------------------------------------------- |
+| `POST`   | `/`    | Crea un pedido (cliente). Precios y disponibilidad se validan en el servidor. |
+| `GET`    | `/`    | Mis pedidos: los hechos (cliente) o los recibidos (vendedor).               |
+| `GET`    | `/:id` | Detalle, solo para su cliente o su negocio.                                 |
+| `PATCH`  | `/:id` | Vendedor: `{status}` aceptado, rechazado (con `reason`), listo, entregado. Ambos: `{seen:true}`. |
+| `DELETE` | `/:id` | El cliente cancela una solicitud pendiente.                                 |
 
-### Utilidades
-
-| Método | Ruta             | Descripción                                      |
-| ------ | ---------------- | ------------------------------------------------ |
-| `GET`  | `/api/health`    | Estado del servidor y de la base.                |
-| `GET`  | `/api/config`    | Catálogos: rubros, zonas, categorías, alérgenos. |
+`GET /api/health` responde el estado del servidor y de la base.
 
 ### Ejemplo rápido con `curl`
 
@@ -277,7 +265,7 @@ TOKEN=$(curl -s -X POST http://localhost:4000/api/auth/login \
 curl -s http://localhost:4000/api/businesses | jq '.businesses[].name'
 
 # Mis pedidos
-curl -s http://localhost:4000/api/orders/mine \
+curl -s http://localhost:4000/api/orders \
   -H "Authorization: Bearer $TOKEN" | jq '.orders[].number'
 ```
 

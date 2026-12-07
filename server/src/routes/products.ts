@@ -1,205 +1,99 @@
+// CRUD de productos:
+//   GET    /api/products?q=&type=&sort=&maxPrice=   buscar productos o negocios
+//   GET    /api/products/:id        detalle (con su negocio)
+//   POST   /api/products            crear (vendedor)
+//   PATCH  /api/products/:id        editar, incluido el stock de un día (stockByDay)
+//   DELETE /api/products/:id        eliminar
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { Business } from '../models/Business.js';
-import { Product } from '../models/Product.js';
-import { asyncHandler, requireAuth } from '../middleware/auth.js';
+import { Business, Product } from '../models.js';
+import { fail, requireAuth, requireRole, wrap } from '../auth.js';
+import { visibleIds } from './businesses.js';
 
 const router = Router();
-const isObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
-const escapeRegex = (value) =>
-  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const fromPrice = (product) =>
-  product.sizes?.length
-    ? Math.min(...product.sizes.map((size) => size.price))
-    : Infinity;
+const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const fromPrice = (p) => Math.min(...p.sizes.map((s) => s.price));
 
-function normalizeSizes(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((size) => ({
-      label: String(size?.label || '').trim(),
-      price: Number(size?.price),
-    }))
-    .filter((size) => size.label && Number.isFinite(size.price) && size.price >= 0);
-}
-
+/** Toma del cuerpo solo los campos del producto, ya limpios y validados. */
 function productFields(body) {
-  const sizes = normalizeSizes(body.sizes);
+  const sizes = (body.sizes || [])
+    .map((s) => ({ label: String(s.label || '').trim(), price: Number(s.price) }))
+    .filter((s) => s.label && s.price >= 0);
   const ready = Boolean(body.ready);
   const madeToOrder = body.madeToOrder !== false;
-  let leadDays = Math.max(0, Number(body.leadDays) || 0);
-  if (madeToOrder && !ready && leadDays < 1) leadDays = 1;
-  if (!madeToOrder) leadDays = 0;
-
+  if (!String(body.name || '').trim()) fail(400, 'Escribe el nombre del producto.');
+  if (!sizes.length) fail(400, 'Agrega al menos un tamaño o presentación con su precio.');
+  if (!ready && !madeToOrder) fail(400, 'Elige si está listo en tienda, por encargo o ambos.');
   return {
-    category: body.category || 'Otros',
-    name: String(body.name || '').trim(),
+    category: body.category || 'Postres',
+    name: String(body.name).trim(),
     description: body.description || '',
     sizes,
     ready,
     madeToOrder,
-    leadDays,
+    leadDays: madeToOrder ? Math.max(ready ? 0 : 1, Number(body.leadDays) || 0) : 0,
     dailyStock: ready ? Math.max(0, Number(body.dailyStock) || 0) : 0,
-    allergens: Array.isArray(body.allergens) ? body.allergens.map(String) : [],
+    stockByDay: body.stockByDay || {},
+    allergens: (body.allergens || []).map(String),
     art: body.art || 'default',
     recommended: Boolean(body.recommended),
   };
 }
 
-router.get(
-  '/search',
-  asyncHandler(async (req, res) => {
-    const { q = '', type = 'products', maxPrice, sort = 'cercano' } = req.query;
-    const query = String(q).trim();
-    const rx = query ? new RegExp(escapeRegex(query), 'i') : null;
+async function myProduct(req) {
+  const product = mongoose.isValidObjectId(req.params.id) && (await Product.findById(req.params.id));
+  if (!product || !product.active) fail(404, 'Producto no encontrado.');
+  if (String(product.business) !== String(req.user.business)) fail(403, 'Este producto no es de tu negocio.');
+  return product;
+}
 
-    if (type === 'businesses') {
-      const businessFilter = rx
-        ? { $or: [{ name: rx }, { rubro: rx }, { description: rx }] }
-        : {};
-      const direct = await Business.find(businessFilter);
-      let viaProducts = [];
-      if (rx) {
-        const matching = await Product.find({
-          active: true,
-          $or: [{ name: rx }, { category: rx }],
-        }).select('business');
-        const ids = [...new Set(matching.map((p) => String(p.business)))].filter(
-          isObjectId
-        );
-        viaProducts = await Business.find({ _id: { $in: ids } });
-      }
-      const map = new Map();
-      [...direct, ...viaProducts].forEach((b) =>
-        map.set(String(b._id), b)
-      );
-      return res.json({
-        businesses: [...map.values()].sort(
-          (a, b) => a.distanceKm - b.distanceKm
-        ),
-      });
-    }
+router.get('/', wrap(async (req, res) => {
+  const { q = '', type = 'products', sort = 'cercano', maxPrice } = req.query;
+  const rx = new RegExp(escapeRegex(String(q).trim()), 'i');
+  const visible = await visibleIds();
 
-    const filter: any = { active: true };
-    if (rx) {
-      filter.$or = [{ name: rx }, { category: rx }, { description: rx }];
-    }
-    let products = await Product.find(filter).populate('business');
-    products = products.filter((product) => product.business);
-    if (maxPrice) {
-      const maximum = Number(maxPrice);
-      if (Number.isFinite(maximum)) {
-        products = products.filter((product) => fromPrice(product) <= maximum);
-      }
-    }
-    if (sort === 'barato') {
-      products.sort((a, b) => fromPrice(a) - fromPrice(b));
-    } else if (sort === 'caro') {
-      products.sort((a, b) => fromPrice(b) - fromPrice(a));
-    } else {
-      products.sort(
-        (a, b) => a.business.distanceKm - b.business.distanceKm
-      );
-    }
-    res.json({ products });
-  })
-);
+  if (type === 'businesses') {
+    // Negocios por su nombre o rubro, o porque venden algo que coincide.
+    const selling = await Product.distinct('business', { active: true, $or: [{ name: rx }, { category: rx }] });
+    const businesses = await Business.find({ _id: { $in: visible }, $or: [{ name: rx }, { rubro: rx }, { _id: { $in: selling } }] });
+    return res.json({ businesses: businesses.sort((a, b) => a.distanceKm - b.distanceKm) });
+  }
 
-router.get(
-  '/:id',
-  asyncHandler(async (req, res) => {
-    if (!isObjectId(req.params.id)) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    const product = await Product.findById(req.params.id).populate('business');
-    if (!product || !product.active || !product.business) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    res.json({ product });
-  })
-);
+  let products = await Product.find({ active: true, business: { $in: visible }, $or: [{ name: rx }, { category: rx }, { description: rx }] }).populate('business');
+  if (maxPrice) products = products.filter((p) => fromPrice(p) <= Number(maxPrice));
+  const results = products.map((p) => p.toJSON());
+  if (sort === 'barato') results.sort((a, b) => fromPrice(a) - fromPrice(b));
+  else if (sort === 'caro') results.sort((a, b) => fromPrice(b) - fromPrice(a));
+  else results.sort((a, b) => a.business.distanceKm - b.business.distanceKm);
+  res.json({ products: results });
+}));
 
-router.post(
-  '/',
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    if (req.user.role !== 'seller' || !req.user.business) {
-      return res
-        .status(403)
-        .json({ error: 'Solo los vendedores pueden crear productos.' });
-    }
-    const fields = productFields(req.body || {});
-    if (!fields.name) {
-      return res.status(400).json({ error: 'Escribe el nombre del producto.' });
-    }
-    if (!fields.sizes.length) {
-      return res.status(400).json({
-        error: 'Agrega al menos un tamaño o presentación con su precio.',
-      });
-    }
-    if (!fields.ready && !fields.madeToOrder) {
-      return res
-        .status(400)
-        .json({ error: 'Elige si está listo en tienda, por encargo o ambos.' });
-    }
-    const product = await Product.create({
-      ...fields,
-      business: req.user.business,
-    });
-    res.status(201).json({ product });
-  })
-);
+router.get('/:id', wrap(async (req, res) => {
+  const product = mongoose.isValidObjectId(req.params.id) && (await Product.findById(req.params.id).populate('business'));
+  if (!product || !product.active || !product.business) fail(404, 'Producto no encontrado.');
+  res.json({ product });
+}));
 
-router.patch(
-  '/:id',
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const product = await Product.findById(req.params.id);
-    if (!product || !product.active) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    if (String(product.business) !== String(req.user.business)) {
-      return res
-        .status(403)
-        .json({ error: 'No puedes editar este producto.' });
-    }
-    const fields = productFields({ ...product.toObject(), ...req.body });
-    if (!fields.name) {
-      return res.status(400).json({ error: 'Escribe el nombre del producto.' });
-    }
-    if (!fields.sizes.length) {
-      return res.status(400).json({
-        error: 'Agrega al menos un tamaño o presentación con su precio.',
-      });
-    }
-    if (!fields.ready && !fields.madeToOrder) {
-      return res
-        .status(400)
-        .json({ error: 'Elige si está listo en tienda, por encargo o ambos.' });
-    }
-    Object.assign(product, fields);
-    await product.save();
-    res.json({ product });
-  })
-);
+router.post('/', requireAuth, requireRole('seller'), wrap(async (req, res) => {
+  if (!req.user.business) fail(403, 'Primero crea tu negocio.');
+  const product = await Product.create({ ...productFields(req.body || {}), business: req.user.business });
+  res.status(201).json({ product });
+}));
 
-router.delete(
-  '/:id',
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const product = await Product.findById(req.params.id);
-    if (!product || !product.active) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    if (String(product.business) !== String(req.user.business)) {
-      return res
-        .status(403)
-        .json({ error: 'No puedes eliminar este producto.' });
-    }
-    product.active = false;
-    await product.save();
-    res.json({ ok: true });
-  })
-);
+router.patch('/:id', requireAuth, requireRole('seller'), wrap(async (req, res) => {
+  const product = await myProduct(req);
+  Object.assign(product, productFields({ ...product.toObject(), ...req.body }));
+  product.markModified('stockByDay');
+  await product.save();
+  res.json({ product });
+}));
+
+// Se marca como inactivo: los pedidos que ya lo incluyen lo siguen mostrando.
+router.delete('/:id', requireAuth, requireRole('seller'), wrap(async (req, res) => {
+  const product = await myProduct(req);
+  product.active = false;
+  await product.save();
+  res.json({ ok: true });
+}));
 
 export default router;

@@ -9,7 +9,7 @@ import { useFetch } from '../lib/useFetch';
 const TABS = ['Todos', 'Pendientes', 'En curso', 'Terminados'] as const;
 
 export function Orders() {
-  const { data, loading, error } = useFetch('/orders/mine');
+  const { data, loading, error } = useFetch('/orders');
   const [tab, setTab] = useState<(typeof TABS)[number]>('Todos');
   const orders = data?.orders || [];
 

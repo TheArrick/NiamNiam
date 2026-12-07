@@ -64,6 +64,7 @@ export interface Product {
   madeToOrder: boolean;
   leadDays: number;
   dailyStock: number;
+  stockByDay?: Record<string, number>;
   allergens: string[];
   art: string;
   recommended: boolean;

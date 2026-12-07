@@ -3,14 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { MONGODB_URI } from '../config.js';
-import { User } from '../models/User.js';
-import { Business } from '../models/Business.js';
-import { Product } from '../models/Product.js';
-import { Order } from '../models/Order.js';
-import { Counter } from '../models/Counter.js';
-import { addDays, dayOf, diffDays } from '../services/dates.js';
-import { hoursOn } from '../services/rules.js';
-import { uniqueSlug } from '../services/util.js';
+import { Business, Order, Product, User } from '../models.js';
+import { addDays, diffDays, hoursOn } from '../rules.js';
+import { uniqueSlug } from '../routes/auth.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const raw = JSON.parse(fs.readFileSync(path.join(here, 'raw.json'), 'utf8'));
@@ -54,7 +49,6 @@ async function seed() {
     Business.deleteMany({}),
     Product.deleteMany({}),
     Order.deleteMany({}),
-    Counter.deleteMany({}),
   ]);
 
   const client = await User.create({
@@ -94,7 +88,7 @@ async function seed() {
   for (const source of raw.businesses) {
     const business = await Business.create({
       name: source.name,
-      slug: source.slug || (await uniqueSlug(Business, source.name)),
+      slug: source.slug || (await uniqueSlug(source.name)),
       rubro: source.rubro,
       phone: source.phone,
       email: `hola+${source.slug}@namnam.com`,
@@ -250,15 +244,12 @@ async function seed() {
 
   await Order.insertMany(orderDocs, { timestamps: false });
 
-  const maxNumber = Math.max(...raw.orders.map((order) => order.id));
-  await Counter.create({ key: 'orders', seq: maxNumber });
 
   console.log(
     `✓ Seed listo: ${raw.businesses.length} negocios, ${raw.products.length} productos, ${raw.orders.length} pedidos`
   );
   console.log(`  Cliente:  ${CLIENT_EMAIL} / ${DEMO_PASSWORD}`);
   console.log(`  Vendedor: ${SELLER_EMAIL} / ${DEMO_PASSWORD}`);
-  console.log(`  (${dayOf(addDays(0)).toDateString()})`);
 
   await mongoose.disconnect();
 }

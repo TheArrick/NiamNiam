@@ -4,6 +4,7 @@ import { Art } from '../../components/Art';
 import { Header, TabBar } from '../../components/Chrome';
 import { Icon } from '../../components/Icon';
 import { Empty, ErrorBanner, Field, Sheet } from '../../components/UI';
+import { DeleteAccount } from '../../components/DeleteAccount';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../lib/api';
@@ -242,6 +243,7 @@ export function SellerProfile() {
           <Icon name="logout" />
           Cerrar sesión
         </button>
+        <DeleteAccount />
       </div>
       <TabBar active="/vendedor/perfil" />
 

@@ -15,15 +15,21 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let alive = true;
+    // Sin sesión válida no debe quedar nada del usuario anterior (por ejemplo, su carrito).
+    const forget = () => window.dispatchEvent(new Event('namnam:logout'));
     if (!getToken()) {
+      forget();
       setBooting(false);
       return undefined;
     }
-    api('/auth/me')
+    api('/users/me')
       .then((data) => {
         if (alive) setUser(data.user);
       })
-      .catch(() => setToken(null))
+      .catch(() => {
+        setToken(null);
+        forget();
+      })
       .finally(() => {
         if (alive) setBooting(false);
       });
@@ -61,7 +67,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const data = await api('/auth/me');
+    const data = await api('/users/me');
     setUser(data.user);
     return data.user;
   }, []);

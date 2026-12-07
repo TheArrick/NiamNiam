@@ -33,7 +33,7 @@ export function SellerCalendar() {
     data: incoming,
     loading: loadingOrders,
     error: ordersError,
-  } = useFetch('/orders/incoming');
+  } = useFetch('/orders');
   const business = mine?.business;
   const orders = incoming?.orders || [];
   const initial = params.get('date') || todayIso();

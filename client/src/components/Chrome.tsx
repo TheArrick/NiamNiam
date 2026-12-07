@@ -57,6 +57,7 @@ export function TabBar({ active }: any) {
         ['/vendedor', 'Pedidos', 'list'],
         ['/vendedor/calendario', 'Calendario', 'cal'],
         ['/vendedor/catalogo', 'Catálogo', 'box'],
+        ['/vendedor/stock', 'Stock', 'stock'],
         ['/vendedor/perfil', 'Perfil', 'user'],
       ]
     : [

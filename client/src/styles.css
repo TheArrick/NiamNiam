@@ -470,9 +470,29 @@ label span.opt, .flabel span.opt, legend span.opt { display: inline; padding: 0;
 .art-option.on { border-color: var(--canela); box-shadow: 0 0 0 3px var(--canela-tint); }
 .art-option .art-svg { height: 100%; }
 
+/* el contenedor de React debe ocupar toda la altura para que .stage y .phone
+   funcionen igual que en el prototipo (especialmente en móvil) */
+#root { height: 100%; }
+.stage { height: 100%; }
+
 /* selector de ilustraciones (React) */
 .art-opt { position: relative; border: 1.5px solid var(--borde); border-radius: 10px; overflow: hidden; padding: 0; aspect-ratio: 1; background: var(--blanco); cursor: pointer; }
 .art-opt.on { border-color: var(--canela); box-shadow: 0 0 0 3px var(--canela-tint); }
 .art-opt .art-svg { height: 100%; }
 .art-check { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--canela); color: #fff; display: grid; place-items: center; }
 .art-check svg { width: 14px; height: 14px; }
+
+/* enlaces de React (<a>): heredan el estilo, como los botones del prototipo */
+a { color: inherit; text-decoration: none; }
+a.card { display: block; transition: border-color .15s, box-shadow .15s; }
+a.card:hover { border-color: var(--borde-fuerte); box-shadow: var(--sombra); }
+a.li, label.li { cursor: pointer; transition: background .15s; }
+a.li:hover, label.li:hover, button.li:hover { background: var(--crema); }
+a.li:active, label.li:active, button.li:active { background: var(--caramelo); }
+.bizcard b { transition: color .15s; }
+.bizcard:hover b { color: var(--canela); }
+.btn:focus-visible, .chip:focus-visible, .li:focus-visible, .link:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* avisos de error */
+.toast-err { background: var(--error); }
+.toast-err svg { color: #fff; }
