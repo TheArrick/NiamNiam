@@ -1,4 +1,11 @@
 import 'dotenv/config';
+import dns from 'node:dns';
+
+// Opcional: algunos equipos (VPN, antivirus, DNS local en 127.0.0.1) no resuelven los
+// registros SRV de "mongodb+srv://". Ej.: DNS_SERVERS=8.8.8.8,1.1.1.1
+if (process.env.DNS_SERVERS) {
+  dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()).filter(Boolean));
+}
 
 // Las fechas y horas de los pedidos son las de Bolivia, aunque el servidor corra en otro país.
 process.env.TZ = process.env.TZ || 'America/La_Paz';
