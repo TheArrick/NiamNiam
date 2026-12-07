@@ -87,12 +87,3 @@ export const DEFAULT_WEEK = {
   5: ['09:00', '19:00'],
   6: ['09:00', '19:00'],
 } as Record<string, [string, string] | null>;
-
-export const DEMO = {
-  client: { email: 'mayra@correo.com', password: 'namnam123', label: 'Mayra' },
-  seller: {
-    email: 'vendedor@namnam.com',
-    password: 'namnam123',
-    label: 'Dulce Hogar',
-  },
-};

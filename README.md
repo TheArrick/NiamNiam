@@ -99,17 +99,13 @@ falta configurar CORS ni una URL extra en desarrollo.
 
 ---
 
-## Cuentas de demostración
+## Cuentas
 
-| Rol      | Correo                | Contraseña  | Negocio                |
-| -------- | --------------------- | ----------- | ---------------------- |
-| Cliente  | `mayra@correo.com`    | `namnam123` | —                      |
-| Vendedor | `vendedor@namnam.com` | `namnam123` | Pastelería Dulce Hogar |
+La app no trae cuentas de prueba: cada persona crea la suya desde `/registro` como cliente o
+vendedor. El login no muestra credenciales ni botones de acceso rápido.
 
-El vendedor demo es dueño de **Pastelería Dulce Hogar** (slug `dulce-hogar`), que incluye
-productos, dos sucursales y pedidos en distintos estados.
-
-También puedes crear cuentas nuevas desde `/registro` como cliente o vendedor.
+Solo en desarrollo, `npm run seed` crea dos cuentas locales para probar (contraseña `namnam123`):
+`mayra@correo.com` (cliente) y `vendedor@namnam.com` (dueño de Pastelería Dulce Hogar).
 
 ---
 
@@ -160,8 +156,8 @@ El repositorio ya trae lo necesario: `render.yaml` (Render) y
 1. En **Network Access**, agrega `0.0.0.0/0`. Render no tiene una IP fija, así que sin
    esto la API no podrá conectarse.
 2. Ten a mano la cadena de conexión con el nombre de la base (`.../namnam?retryWrites=true&w=majority`).
-3. Si la base está vacía, carga los datos demo desde tu computadora con `npm run seed`
-   (usa la `MONGODB_URI` de `server/.env`).
+3. No ejecutes `npm run seed` contra esta base: borra todo y carga datos de ejemplo.
+   La base de producción empieza vacía y se llena con los registros reales.
 
 ### 2. API en Render
 
@@ -320,7 +316,6 @@ su negocio, su catálogo y los pedidos que le hicieron. Lo ajeno responde `403`.
 | -------- | ----------------------- | ------------------------------------------------------------ |
 | `POST`   | `/auth/register`        | Crea cliente o vendedor (el vendedor recibe su negocio).     |
 | `POST`   | `/auth/login`           | Devuelve token y usuario.                                    |
-| `GET`    | `/auth/demo-accounts`   | Credenciales demo.                                           |
 | `GET`    | `/users/me`             | Mi usuario.                                                  |
 | `PATCH`  | `/users/me`             | Edita nombre, correo, celular, contraseña, alergias y direcciones. |
 | `DELETE` | `/users/me`             | Borra mi cuenta (y mi negocio, si soy vendedor).             |
@@ -427,9 +422,6 @@ sección del otro, se le redirige a su pantalla correspondiente.
   ruta base (`/NiamNiam/` en GitHub Pages).
 - **CORS**: el servidor permite los orígenes de `CLIENT_ORIGIN` (separados por coma) y cualquier
   `http://localhost:<puerto>`.
-- **Cuentas demo**: `SHOW_DEMO_ACCOUNTS=false` desactiva `GET /api/auth/demo-accounts`. Los
-  botones de la pantalla de login tienen las cuentas escritas en el cliente, así que quítalos
-  también si el despliegue no es una demo.
 - **JWT**: cambia `JWT_SECRET` en producción por una clave larga y privada.
 - **Imágenes**: el prototipo usa ilustraciones SVG propias (`client/src/lib/art.ts`); no hay
   subida de archivos.
@@ -466,4 +458,3 @@ Listo para desplegar como demo: API en Render y cliente en GitHub Pages (ver
 Si algún día deja de ser una demo:
 
 - Usar una base de Atlas propia para producción y no ejecutar el seed sobre ella.
-- Poner `SHOW_DEMO_ACCOUNTS=false` y quitar los botones de cuentas demo del login.

@@ -3,14 +3,13 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Alert, ErrorBanner, Field } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
-import { DEMO } from '../lib/constants';
 
 export function Login() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState('mayra@correo.com');
-  const [password, setPassword] = useState('namnam123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,24 +38,6 @@ export function Login() {
       });
     } catch (err: any) {
       setError(err.message || 'No pudimos ingresar.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const demo = async (role: 'client' | 'seller') => {
-    setEmail(DEMO[role].email);
-    setPassword(DEMO[role].password);
-    setError('');
-    setLoading(true);
-    try {
-      const nextUser = await login(DEMO[role].email, DEMO[role].password);
-      const from = (location.state as any)?.from;
-      navigate(from || (nextUser.role === 'seller' ? '/vendedor' : '/'), {
-        replace: true,
-      });
-    } catch (err: any) {
-      setError(err.message || 'No pudimos ingresar con la cuenta de prueba.');
     } finally {
       setLoading(false);
     }
@@ -129,37 +110,12 @@ export function Login() {
             {loading ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>
-        <div className="stack">
-          <p className="lbl">Cuentas de prueba</p>
-          <div className="grid2">
-            <button
-              type="button"
-              className="btn btn-s"
-              onClick={() => demo('client')}
-              disabled={loading}
-            >
-              Cliente
-            </button>
-            <button
-              type="button"
-              className="btn btn-s"
-              onClick={() => demo('seller')}
-              disabled={loading}
-            >
-              Vendedor
-            </button>
-          </div>
-        </div>
         <p className="muted" style={{ textAlign: 'center' }}>
           ¿No tienes cuenta?{' '}
           <Link className="link" to="/registro" state={location.state}>
             Crear cuenta
           </Link>
         </p>
-        <Alert kind="i" title="Cuentas demo">
-          Cliente: mayra@correo.com · Vendedor: vendedor@namnam.com. La contraseña
-          es namnam123.
-        </Alert>
       </div>
     </div>
   );

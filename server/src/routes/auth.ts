@@ -5,7 +5,7 @@
 //   PATCH  /api/users/me        editar datos, contraseña, alergias y direcciones
 //   DELETE /api/users/me        borrar mi cuenta
 import { Router } from 'express';
-import { DEMO_ACCOUNTS, RUBROS, SHOW_DEMO_ACCOUNTS } from '../config.js';
+import { RUBROS } from '../config.js';
 import { Business, Order, Product, User } from '../models.js';
 import { fail, requireAuth, signToken, wrap } from '../auth.js';
 
@@ -76,12 +76,6 @@ router.post('/auth/login', wrap(async (req, res) => {
   }
   res.json({ token: signToken(user), user: await userJSON(user) });
 }));
-
-// Cuentas de prueba para la pantalla de ingreso (solo en desarrollo).
-router.get('/auth/demo-accounts', (_req, res) => {
-  if (!SHOW_DEMO_ACCOUNTS) return res.status(404).json({ error: 'Ruta no encontrada.' });
-  res.json(DEMO_ACCOUNTS);
-});
 
 router.get('/users/me', requireAuth, wrap(async (req, res) => {
   res.json({ user: await userJSON(req.user) });

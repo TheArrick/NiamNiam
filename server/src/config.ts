@@ -15,15 +15,4 @@ export const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:51
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
-// Cuentas de prueba en la pantalla de ingreso: visibles en desarrollo.
-export const SHOW_DEMO_ACCOUNTS = process.env.SHOW_DEMO_ACCOUNTS
-  ? process.env.SHOW_DEMO_ACCOUNTS === 'true'
-  : !IS_PROD;
-
-export const DEMO_PASSWORD = 'namnam123';
-export const DEMO_ACCOUNTS = {
-  client: { email: 'mayra@correo.com', password: DEMO_PASSWORD },
-  seller: { email: 'vendedor@namnam.com', password: DEMO_PASSWORD },
-};
-
 export const RUBROS = ['Repostería', 'Panadería', 'Cafetería', 'Heladería', 'Comida rápida', 'Restaurante', 'Otro'];
