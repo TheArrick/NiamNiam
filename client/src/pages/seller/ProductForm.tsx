@@ -14,6 +14,37 @@ import type { Product } from '../../types';
 
 type SizeForm = { label: string; price: string };
 
+// Si el vendedor no sube foto ni elige ilustración, usamos una según el nombre.
+const ART_BY_WORD: [RegExp, string][] = [
+  [/tres\s*leches/i, 'tresleches'],
+  [/selva/i, 'selva'],
+  [/vainilla/i, 'vainilla'],
+  [/brownie/i, 'brownie'],
+  [/cheese|queso/i, 'cheesecake'],
+  [/cumple/i, 'bday'],
+  [/alfajor|galleta/i, 'alfajor'],
+  [/helado/i, 'icecream'],
+  [/capuchino|cappuccino/i, 'capuchino'],
+  [/caf[eé]/i, 'coffee'],
+  [/jugo|licuado/i, 'juice'],
+  [/empanada|salte[nñ]a/i, 'empanada'],
+  [/s[aá]ndwich|sandwich/i, 'sandwich'],
+  [/pizza/i, 'pizza'],
+  [/hamburguesa|burger/i, 'burger'],
+  [/papas/i, 'fries'],
+  [/chocolate|choco/i, 'choco'],
+];
+const guessArt = (name: string, category: string) => {
+  const text = `${name} ${category}`;
+  const hit = ART_BY_WORD.find(([pattern]) => pattern.test(text));
+  if (hit) return hit[1];
+  return /torta/i.test(text) ? 'bday' : 'default';
+};
+
+// En celular, abrir el teclado solo tapa la lista de categorías.
+const isTouch = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
 const emptyForm = () => ({
   art: '',
   photo: '',
@@ -175,7 +206,6 @@ export function ProductForm() {
 
   const validate = () => {
     const next: Record<string, string> = {};
-    if (!form.art && !form.photo) next.art = 'Toca el recuadro para subir una foto, o elige una ilustración.';
     if (!form.category.trim()) {
       next.category = 'Elige una categoría de la lista o crea una nueva, por ejemplo Tortas.';
     }
@@ -184,7 +214,8 @@ export function ProductForm() {
       next.sizes = 'Agrega al menos un tamaño con su precio, por ejemplo Mediana · Bs 90.';
     }
     form.sizes.forEach((size, index) => {
-      if (!size.label.trim()) {
+      // Con un solo tamaño el nombre es opcional: se guarda como "Unidad".
+      if (!size.label.trim() && form.sizes.length > 1) {
         next[`size-${index}`] = 'Escribe el tamaño, por ejemplo Mediana o Unidad.';
       }
       const price = Number(size.price);
@@ -201,21 +232,30 @@ export function ProductForm() {
     return next;
   };
 
+  // Lo que se desplaza es .content, no la ventana: llevamos a la vista el
+  // primer campo con error para que el vendedor vea qué falta.
+  const scrollToFirstError = () => {
+    requestAnimationFrame(() => {
+      const target = document.querySelector('.scr .content .alert-e, .scr .content .field.err');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  };
+
   const save = async () => {
     const next = validate();
     setErrors(next);
     if (Object.keys(next).length) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFirstError();
       return;
     }
     const payload = {
-      art: form.art || 'default',
+      art: form.photo ? form.art || 'default' : form.art || guessArt(form.name, form.category),
       photo: form.photo,
       category: form.category.trim(),
       name: form.name.trim(),
       description: form.description.trim(),
       sizes: form.sizes.map((size) => ({
-        label: size.label.trim(),
+        label: size.label.trim() || 'Unidad',
         price: Number(size.price),
       })),
       ready: form.ready,
@@ -237,7 +277,7 @@ export function ProductForm() {
       navigate('/vendedor/catalogo');
     } catch (err: any) {
       setErrors({ form: err.message || 'No pudimos guardar el producto.' });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToFirstError();
     } finally {
       setSaving(false);
     }
@@ -305,7 +345,7 @@ export function ProductForm() {
           />
         ) : null}
 
-        <Field label="Foto del producto" error={errors.art}>
+        <Field label="Foto del producto" optional error={errors.art}>
           <div className="row" style={{ gap: 14 }}>
             <button
               type="button"
@@ -354,7 +394,7 @@ export function ProductForm() {
               <p className="muted">
                 {form.photo
                   ? 'Toca la foto para cambiarla.'
-                  : 'Toca el recuadro para subir una foto desde tu galería o tu cámara.'}
+                  : 'Toca el recuadro para subir una foto; si no, usaremos una ilustración.'}
               </p>
               <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setSheet('art')}>
                 {form.photo ? 'Quitar foto o usar una ilustración' : 'O usa una ilustración'}
@@ -429,7 +469,11 @@ export function ProductForm() {
                 <input
                   className="inp"
                   placeholder={
-                    index ? 'Ej. Grande' : 'Ej. Mediana o Unidad'
+                    index
+                      ? 'Ej. Grande'
+                      : form.sizes.length > 1
+                      ? 'Ej. Mediana'
+                      : 'Tamaño (opcional)'
                   }
                   value={size.label}
                   aria-label={`Tamaño ${index + 1}`}
@@ -706,7 +750,7 @@ export function ProductForm() {
         <Sheet title="Categoría" onClose={() => setSheet(null)}>
           <input
             className="inp"
-            autoFocus
+            autoFocus={!isTouch()}
             placeholder="Busca o crea una categoría"
             value={categoryQuery}
             onChange={(event) => setCategoryQuery(event.target.value)}
