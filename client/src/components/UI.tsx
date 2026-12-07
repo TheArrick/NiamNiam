@@ -39,7 +39,7 @@ export function StatusTag({ status }: any) {
   return <span className={`tag ${info.className}`}>{info.label}</span>;
 }
 
-export function Empty({ icon = 'receipt', title, text, children }: any) {
+export function Empty({ icon = 'receipt', title, text, children, onRetry, retrying = false }: any) {
   return (
     <div className="empty">
       <div className="ill">
@@ -47,8 +47,25 @@ export function Empty({ icon = 'receipt', title, text, children }: any) {
       </div>
       <h2 className="h-sec">{title}</h2>
       <p className="muted">{text}</p>
+      {onRetry ? <RetryButton onRetry={onRetry} retrying={retrying} /> : null}
       {children}
     </div>
+  );
+}
+
+/** Botón secundario para volver a cargar una pantalla que falló. */
+export function RetryButton({ onRetry, retrying = false, className = '' }: any) {
+  return (
+    <button
+      type="button"
+      className={`btn btn-s ${className}`}
+      onClick={onRetry}
+      disabled={retrying}
+      aria-busy={retrying || undefined}
+    >
+      <Icon name="refresh" />
+      {retrying ? 'Reintentando…' : 'Reintentar'}
+    </button>
   );
 }
 

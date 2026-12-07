@@ -17,14 +17,14 @@ import {
   waLink,
   waToBiz,
 } from '../lib/format';
-import { useFetch } from '../lib/useFetch';
+import { canRetry, useFetch } from '../lib/useFetch';
 
 export function OrderDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { data, loading, error } = useFetch(`/orders/${id}`, [id]);
+  const { data, loading, error, reload, retrying } = useFetch(`/orders/${id}`, [id]);
   const [order, setOrder] = useState<any>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
@@ -55,9 +55,11 @@ export function OrderDetail() {
         <Header title="Pedido" />
         <div className="content">
           <Empty
-            icon="receipt"
-            title="No encontramos este pedido"
+            icon={canRetry(error) ? 'wifi' : 'receipt'}
+            title={canRetry(error) ? 'No pudimos cargar este pedido' : 'No encontramos este pedido'}
             text={error?.message || 'Puede que ya no esté disponible.'}
+            onRetry={canRetry(error) ? reload : undefined}
+            retrying={retrying}
           >
             <Link className="btn btn-p" to="/pedidos">
               Ver mis pedidos

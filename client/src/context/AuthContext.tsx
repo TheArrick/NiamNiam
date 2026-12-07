@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { ApiError, api, getToken, setToken } from '../lib/api';
+import { ApiError, SESSION_EXPIRED, api, getToken, setToken } from '../lib/api';
 
 const AuthContext = createContext(null);
 
@@ -39,6 +39,13 @@ export function AuthProvider({ children }) {
     return () => {
       alive = false;
     };
+  }, []);
+
+  // lib/api.ts avisa cuando una llamada con token responde 401.
+  useEffect(() => {
+    const expire = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED, expire);
   }, []);
 
   const login = useCallback(async (email, password) => {

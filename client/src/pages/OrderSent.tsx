@@ -2,11 +2,11 @@ import { Link, useParams } from 'react-router-dom';
 import { CheckMark } from '../components/Chrome';
 import { Empty, StatusTag } from '../components/UI';
 import { fd } from '../lib/format';
-import { useFetch } from '../lib/useFetch';
+import { canRetry, useFetch } from '../lib/useFetch';
 
 export function OrderSent() {
   const { id } = useParams();
-  const { data, loading, error } = useFetch(`/orders/${id}`, [id]);
+  const { data, loading, error, reload, retrying } = useFetch(`/orders/${id}`, [id]);
   const order = data?.order;
 
   if (loading) {
@@ -26,9 +26,11 @@ export function OrderSent() {
       <div className="scr">
         <div className="content">
           <Empty
-            icon="receipt"
-            title="No encontramos el pedido"
+            icon={canRetry(error) ? 'wifi' : 'receipt'}
+            title={canRetry(error) ? 'No pudimos cargar el pedido' : 'No encontramos el pedido'}
             text={error?.message || 'Puede que ya no esté disponible.'}
+            onRetry={canRetry(error) ? reload : undefined}
+            retrying={retrying}
           >
             <Link className="btn btn-p" to="/pedidos">
               Ver mis pedidos

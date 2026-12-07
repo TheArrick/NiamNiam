@@ -35,7 +35,7 @@ export function ProductForm() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const editing = Boolean(id);
-  const { data, loading, error } = useFetch('/businesses/mine');
+  const { data, loading, error, reload, retrying } = useFetch('/businesses/mine');
   const business = data?.business;
   const products: Product[] = data?.products || [];
   const product = editing
@@ -43,6 +43,10 @@ export function ProductForm() {
     : null;
 
   const [form, setForm] = useState(emptyForm);
+  // Cómo empezó el formulario, para saber si el vendedor escribió algo.
+  const [initial, setInitial] = useState(emptyForm);
+  // A dónde ir si confirma "Salir sin guardar": atrás o al catálogo.
+  const [leaveTo, setLeaveTo] = useState<null | 'back' | 'catalog'>(null);
   // Tocar el recuadro abre la galería o la cámara directamente.
   const photo = usePhotoPicker((data) => {
     setForm((previous) => ({ ...previous, photo: data }));
@@ -57,7 +61,7 @@ export function ProductForm() {
   useEffect(() => {
     if (editing) {
       if (!product || initFor === product.id) return;
-      setForm({
+      const loaded = {
         art: product.art || '',
         photo: product.photo || '',
         category: product.category || '',
@@ -75,14 +79,37 @@ export function ProductForm() {
         dailyStock: product.dailyStock || 10,
         allergens: [...(product.allergens || [])],
         recommended: Boolean(product.recommended),
-      });
+      };
+      setForm(loaded);
+      setInitial(loaded);
       setInitFor(product.id);
       return;
     }
     if (initFor === '__new') return;
-    setForm({ ...emptyForm(), category: params.get('cat') || '' });
+    const fresh = { ...emptyForm(), category: params.get('cat') || '' };
+    setForm(fresh);
+    setInitial(fresh);
     setInitFor('__new');
   }, [editing, product, initFor, params]);
+
+  const sizesKey = (sizes: SizeForm[]) =>
+    JSON.stringify(sizes.map((size) => [size.label.trim(), String(size.price).trim()]));
+  const dirty =
+    form.name.trim() !== initial.name.trim() ||
+    form.description.trim() !== initial.description.trim() ||
+    form.photo !== initial.photo ||
+    form.art !== initial.art ||
+    sizesKey(form.sizes) !== sizesKey(initial.sizes);
+
+  const goAway = (to: 'back' | 'catalog') => {
+    if (to === 'back') navigate(-1);
+    else navigate('/vendedor/catalogo');
+  };
+  // Flecha de volver y "Cancelar": si escribió algo, pregunta antes de salir.
+  const leave = (to: 'back' | 'catalog') => {
+    if (dirty && !saving) setLeaveTo(to);
+    else goAway(to);
+  };
 
   const categories = useMemo(() => {
     const list = [
@@ -242,6 +269,8 @@ export function ProductForm() {
               error?.message ||
               'Puede que lo hayas eliminado o que no pertenezca a tu negocio.'
             }
+            onRetry={error ? reload : undefined}
+            retrying={retrying}
           >
             <button
               type="button"
@@ -260,7 +289,10 @@ export function ProductForm() {
 
   return (
     <div className="scr">
-      <Header title={editing ? 'Editar producto' : 'Agregar producto'} />
+      <Header
+        title={editing ? 'Editar producto' : 'Agregar producto'}
+        onBack={() => leave('back')}
+      />
       <div className="content">
         {errorCount ? (
           <ErrorBanner
@@ -574,7 +606,7 @@ export function ProductForm() {
         <button
           type="button"
           className="btn btn-s"
-          onClick={() => navigate('/vendedor/catalogo')}
+          onClick={() => leave('catalog')}
         >
           Cancelar
         </button>
@@ -591,6 +623,39 @@ export function ProductForm() {
             : 'Guardar producto'}
         </button>
       </div>
+
+      {leaveTo ? (
+        <Sheet
+          title="¿Salir sin guardar?"
+          onClose={() => setLeaveTo(null)}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn-do"
+                onClick={() => {
+                  const to = leaveTo;
+                  setLeaveTo(null);
+                  goAway(to);
+                }}
+              >
+                Salir sin guardar
+              </button>
+              <button
+                type="button"
+                className="btn btn-p"
+                onClick={() => setLeaveTo(null)}
+              >
+                Seguir editando
+              </button>
+            </>
+          }
+        >
+          <p className="muted" style={{ color: 'var(--texto)', fontSize: 16 }}>
+            Perderás los datos que escribiste de este producto.
+          </p>
+        </Sheet>
+      ) : null}
 
       {sheet === 'art' ? (
         <Sheet title="Ilustraciones" onClose={() => setSheet(null)}>

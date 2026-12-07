@@ -12,7 +12,7 @@ import { todayLine } from '../lib/format';
 export function Home() {
   const { user } = useAuth();
   const [rubro, setRubro] = useState('Todos');
-  const { data, loading, error } = useFetch(`/businesses?rubro=${encodeURIComponent(rubro)}`, [
+  const { data, loading, error, reload, retrying } = useFetch(`/businesses?rubro=${encodeURIComponent(rubro)}`, [
     rubro,
   ]);
   const businesses = data?.businesses || [];
@@ -61,6 +61,8 @@ export function Home() {
             icon="wifi"
             title="No pudimos cargar los negocios"
             text={error.message || 'Revisa tu conexión e inténtalo otra vez.'}
+            onRetry={reload}
+            retrying={retrying}
           />
         ) : businesses.length === 0 ? (
           <Empty

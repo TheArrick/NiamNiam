@@ -17,18 +17,20 @@ import {
   waReady,
   waSummary,
 } from '../../lib/format';
-import { useFetch } from '../../lib/useFetch';
+import { canRetry, useFetch } from '../../lib/useFetch';
 
 export function SellerOrderDetail() {
   const { id } = useParams();
   const { toast } = useToast();
-  const { data, loading, error } = useFetch(`/orders/${id}`, [id]);
+  const { data, loading, error, reload, retrying } = useFetch(`/orders/${id}`, [id]);
   const [order, setOrder] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
   const [reasonError, setReasonError] = useState('');
+  // Cambio de estado esperando confirmación: listo o entregado.
+  const [confirming, setConfirming] = useState<null | 'ready' | 'delivered'>(null);
 
   useEffect(() => {
     if (!data?.order) return;
@@ -57,9 +59,11 @@ export function SellerOrderDetail() {
         <Header title="Pedido" />
         <div className="content">
           <Empty
-            icon="receipt"
-            title="No encontramos este pedido"
+            icon={canRetry(error) ? 'wifi' : 'receipt'}
+            title={canRetry(error) ? 'No pudimos cargar este pedido' : 'No encontramos este pedido'}
             text={error?.message || 'Puede que ya no esté disponible.'}
+            onRetry={canRetry(error) ? reload : undefined}
+            retrying={retrying}
           >
             <Link className="btn btn-p" to="/vendedor">
               Volver a pedidos
@@ -94,7 +98,7 @@ export function SellerOrderDetail() {
       }
       return true;
     } catch (err: any) {
-      toast(err.message || 'No pudimos actualizar el pedido.');
+      toast(err.message || 'No pudimos actualizar el pedido.', { kind: 'error' });
       return false;
     } finally {
       setBusy(false);
@@ -297,7 +301,7 @@ export function SellerOrderDetail() {
           <button
             type="button"
             className="btn btn-p"
-            onClick={() => act('ready')}
+            onClick={() => setConfirming('ready')}
             disabled={busy}
           >
             <Icon name="check" />
@@ -318,7 +322,7 @@ export function SellerOrderDetail() {
           <button
             type="button"
             className="btn btn-p"
-            onClick={() => act('delivered')}
+            onClick={() => setConfirming('delivered')}
             disabled={busy}
           >
             <Icon name="check" />
@@ -341,6 +345,54 @@ export function SellerOrderDetail() {
           </Link>
         </div>
       )}
+
+      {confirming ? (
+        <Sheet
+          title={
+            confirming === 'ready'
+              ? `¿Marcar el pedido N.° ${order.number} como listo?`
+              : `¿Marcar el pedido N.° ${order.number} como entregado?`
+          }
+          onClose={() => {
+            if (!busy) setConfirming(null);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn-s"
+                onClick={() => setConfirming(null)}
+                disabled={busy}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-p"
+                disabled={busy}
+                onClick={async () => {
+                  const ok = await act(confirming);
+                  if (ok) setConfirming(null);
+                }}
+              >
+                {busy
+                  ? 'Guardando…'
+                  : confirming === 'ready'
+                  ? 'Sí, está listo'
+                  : 'Sí, lo entregué'}
+              </button>
+            </>
+          }
+        >
+          <p className="muted" style={{ color: 'var(--texto)', fontSize: 15 }}>
+            {confirming === 'ready'
+              ? order.mode === 'delivery'
+                ? `Le avisaremos a ${first} que su pedido está listo para el envío.`
+                : `Le avisaremos a ${first} que puede recogerlo.`
+              : `El pedido de ${first} pasará a entregados y ya no podrás cambiarlo.`}
+          </p>
+        </Sheet>
+      ) : null}
 
       {rejecting ? (
         <Sheet

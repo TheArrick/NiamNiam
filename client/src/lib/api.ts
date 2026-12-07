@@ -1,4 +1,6 @@
 const TOKEN_KEY = 'namnam.token';
+/** Evento que se lanza cuando el servidor rechaza el token (sesión vencida). */
+export const SESSION_EXPIRED = 'namnam:session-expired';
 // URL del servidor en producción, por ejemplo https://namnam-api.onrender.com
 // (sin /api al final; si se incluye, lo quitamos). En local queda vacío y se
 // usa el proxy de Vite.
@@ -66,6 +68,14 @@ export async function api(
   }
 
   if (!response.ok) {
+    // Token vencido o inválido a mitad de uso: cerramos la sesión y avisamos a la
+    // app para que lleve al usuario a /login. En el login un 401 significa
+    // contraseña incorrecta, así que ahí no se aplica (va sin token).
+    if (response.status === 401 && auth && token && !path.startsWith('/auth/login')) {
+      setToken(null);
+      window.dispatchEvent(new Event('namnam:logout'));
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
+    }
     throw new ApiError(
       data.error || 'No pudimos completar la operación.',
       response.status,

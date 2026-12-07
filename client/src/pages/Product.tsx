@@ -10,7 +10,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { bs, fd } from '../lib/format';
-import { useFetch } from '../lib/useFetch';
+import { canRetry, useFetch } from '../lib/useFetch';
 
 export function ProductPage() {
   const { id } = useParams();
@@ -18,7 +18,7 @@ export function ProductPage() {
   const { addItem } = useCart();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { data, loading, error } = useFetch(`/products/${id}`, [id]);
+  const { data, loading, error, reload, retrying } = useFetch(`/products/${id}`, [id]);
   const product = data?.product;
   const business = product?.business;
   const [sizeIndex, setSizeIndex] = useState(0);
@@ -75,9 +75,11 @@ export function ProductPage() {
         <Header title="Producto" right={<CartButton />} />
         <div className="content">
           <Empty
-            icon="box"
-            title="No encontramos este producto"
+            icon={canRetry(error) ? 'wifi' : 'box'}
+            title={canRetry(error) ? 'No pudimos cargar este producto' : 'No encontramos este producto'}
             text={error?.message || 'Puede que ya no esté disponible.'}
+            onRetry={canRetry(error) ? reload : undefined}
+            retrying={retrying}
           />
         </div>
       </div>

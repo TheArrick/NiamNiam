@@ -23,7 +23,7 @@ export function Search() {
   });
   if (max) query.set('maxPrice', '100');
 
-  const { data, loading, error } = useFetch(term ? `/products?${query}` : null, [
+  const { data, loading, error, reload, retrying } = useFetch(term ? `/products?${query}` : null, [
     term,
     type,
     sort,
@@ -157,6 +157,8 @@ export function Search() {
             icon="wifi"
             title="No pudimos buscar"
             text={error.message || 'Revisa tu conexión e inténtalo otra vez.'}
+            onRetry={reload}
+            retrying={retrying}
           />
         ) : type === 'productos' ? (
           products.length ? (

@@ -34,7 +34,7 @@ const normalizeExceptions = (list: any[]) =>
 
 export function SellerHours() {
   const { toast } = useToast();
-  const { data, loading, error, reload } = useFetch('/businesses/mine');
+  const { data, loading, error, reload, retrying } = useFetch('/businesses/mine');
   const business = data?.business;
   // Pedidos del negocio: para avisar si un cambio de horario afecta a alguno.
   const orders = useFetch('/orders').data?.orders || [];
@@ -141,9 +141,11 @@ export function SellerHours() {
   const saveException = () => {
     if (!draft.iso) return;
     if (draft.open && toMin(draft.hours[0]) >= toMin(draft.hours[1])) {
-      toast('La hora de cierre debe ser después de la de apertura.');
+      toast('La hora de cierre debe ser después de la de apertura.', { kind: 'error' });
       return;
     }
+    const iso = draft.iso;
+    const before = exceptions.find((exception) => exception.date === iso) || null;
     const next = exceptions.filter(
       (exception) => exception.date !== draft.iso
     );
@@ -162,7 +164,20 @@ export function SellerHours() {
           } por WhatsApp y toca “Guardar cambios”.`
         : !draft.open
         ? `Cerraste el ${DOWL[dayOf(draft.iso).getDay()]}. Nadie podrá pedir para ese día. Toca “Guardar cambios” para aplicarlo.`
-        : 'Agregaste el día especial. Toca “Guardar cambios” para aplicarlo.'
+        : 'Agregaste el día especial. Toca “Guardar cambios” para aplicarlo.',
+      // Al cerrar un día, "Deshacer" deja ese día como estaba antes.
+      !draft.open
+        ? {
+            action: {
+              label: 'Deshacer',
+              fn: () =>
+                setExceptions((previous) => {
+                  const others = previous.filter((exception) => exception.date !== iso);
+                  return before ? [...others, before] : others;
+                }),
+            },
+          }
+        : undefined
     );
   };
 
@@ -213,7 +228,7 @@ export function SellerHours() {
     });
     setErrors(next);
     if (Object.keys(next).length) {
-      toast('Revisa los horarios marcados.');
+      toast('Revisa los horarios marcados.', { kind: 'error' });
       return;
     }
     setSaving(true);
@@ -225,7 +240,7 @@ export function SellerHours() {
       reload();
       toast('Guardaste tu horario de atención.');
     } catch (err: any) {
-      toast(err.message || 'No pudimos guardar el horario.');
+      toast(err.message || 'No pudimos guardar el horario.', { kind: 'error' });
     } finally {
       setSaving(false);
     }
@@ -252,6 +267,8 @@ export function SellerHours() {
             icon="wifi"
             title="No pudimos cargar tu horario"
             text={error?.message || 'Revisa tu conexión e inténtalo otra vez.'}
+            onRetry={reload}
+            retrying={retrying}
           />
         </div>
       </div>

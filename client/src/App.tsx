@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BrowserRouter,
   Navigate,
@@ -6,7 +6,9 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from 'react-router-dom';
+import { SESSION_EXPIRED } from './lib/api';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider, ToastViewport } from './context/ToastContext';
@@ -84,6 +86,30 @@ function ClientOrGuest() {
   return <Outlet />;
 }
 
+// Si el servidor rechaza el token a mitad de uso (lib/api.ts lanza el evento),
+// llevamos al usuario a /login con el aviso y lo devolvemos a donde estaba al
+// volver a ingresar.
+function SessionWatcher() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const here = useRef(location.pathname);
+  here.current = location.pathname;
+
+  useEffect(() => {
+    const onExpired = () => {
+      if (here.current === '/login') return;
+      navigate('/login', {
+        replace: true,
+        state: { from: here.current, reason: 'expired' },
+      });
+    };
+    window.addEventListener(SESSION_EXPIRED, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
+  }, [navigate]);
+
+  return null;
+}
+
 function Splash() {
   return (
     <div className="scr">
@@ -110,6 +136,7 @@ function Frame() {
       <div className="phone">
         <StatusBar />
         <ConnectionBanner />
+        <SessionWatcher />
         <div className="vp">
           {booting ? (
             <Splash />

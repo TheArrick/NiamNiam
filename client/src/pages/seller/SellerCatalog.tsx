@@ -21,13 +21,16 @@ function kindLong(product: Product) {
 
 export function SellerCatalog() {
   const { toast } = useToast();
-  const { data, loading, error, reload } = useFetch('/businesses/mine');
+  const { data, loading, error, reload, retrying } = useFetch('/businesses/mine');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // Producto que se pidió eliminar; se borra solo al confirmar.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const business = data?.business;
   const products: Product[] = data?.products || [];
   const selected = products.find((product) => product.id === selectedId) || null;
+  const toDelete = products.find((product) => product.id === confirmId) || null;
 
   const groups = useMemo(() => {
     const order = [
@@ -47,15 +50,16 @@ export function SellerCatalog() {
   }, [business?.categories, products]);
 
   const remove = async () => {
-    if (!selected) return;
+    if (!toDelete) return;
     setDeleting(true);
     try {
-      await api(`/products/${selected.id}`, { method: 'DELETE' });
+      await api(`/products/${toDelete.id}`, { method: 'DELETE' });
+      setConfirmId(null);
       setSelectedId(null);
       reload();
-      toast(`Eliminaste ${selected.name}`);
+      toast(`Eliminaste ${toDelete.name}`);
     } catch (err: any) {
-      toast(err.message || 'No pudimos eliminar el producto.');
+      toast(err.message || 'No pudimos eliminar el producto.', { kind: 'error' });
     } finally {
       setDeleting(false);
     }
@@ -83,6 +87,8 @@ export function SellerCatalog() {
             icon="wifi"
             title="No pudimos cargar tu catálogo"
             text={error?.message || 'Revisa tu conexión e inténtalo otra vez.'}
+            onRetry={reload}
+            retrying={retrying}
           />
         </div>
       </div>
@@ -224,9 +230,16 @@ export function SellerCatalog() {
             <Icon name="edit" />
             Editar producto
           </Link>
-          <button type="button" className="btn btn-do" onClick={remove} disabled={deleting}>
+          <button
+            type="button"
+            className="btn btn-do"
+            onClick={() => {
+              setConfirmId(selected.id);
+              setSelectedId(null);
+            }}
+          >
             <Icon name="trash" />
-            {deleting ? 'Eliminando…' : 'Eliminar producto'}
+            Eliminar producto
           </button>
           <p className="hint">
             <Icon name="info" />
@@ -234,6 +247,39 @@ export function SellerCatalog() {
               Los pedidos activos se mantienen, pero el producto ya no se podrá
               pedir.
             </span>
+          </p>
+        </Sheet>
+      ) : null}
+
+      {toDelete ? (
+        <Sheet
+          title={`¿Eliminar ${toDelete.name}?`}
+          onClose={() => {
+            if (!deleting) setConfirmId(null);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn-s"
+                onClick={() => setConfirmId(null)}
+                disabled={deleting}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-d"
+                onClick={remove}
+                disabled={deleting}
+              >
+                {deleting ? 'Eliminando…' : 'Sí, eliminar'}
+              </button>
+            </>
+          }
+        >
+          <p className="muted" style={{ color: 'var(--texto)', fontSize: 15 }}>
+            Dejará de aparecer en tu catálogo. No se puede deshacer.
           </p>
         </Sheet>
       ) : null}
