@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
-import { Alert, ErrorBanner, Field, Sheet } from '../components/UI';
+import { Alert, ErrorBanner, Field } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { DEMO } from '../lib/constants';
 import { startFreshSpace } from '../lib/api';
@@ -15,7 +15,6 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [confirmFresh, setConfirmFresh] = useState(false);
 
   // Enlace para una persona nueva en un navegador ya usado: /login?nueva
   useEffect(() => {
@@ -139,33 +138,22 @@ export function Login() {
             {loading ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>
-        <div className="stack">
-          <p className="lbl">Cuentas de prueba</p>
-          <div className="grid2">
-            <button
-              type="button"
-              className="btn btn-s"
-              onClick={() => demo('client')}
-              disabled={loading}
-            >
-              Cliente
-            </button>
-            <button
-              type="button"
-              className="btn btn-s"
-              onClick={() => demo('seller')}
-              disabled={loading}
-            >
-              Vendedor
-            </button>
-          </div>
+        <div className="stack" style={{ gap: 10 }}>
           <button
             type="button"
-            className="link"
-            style={{ alignSelf: 'center', fontSize: 14 }}
-            onClick={() => setConfirmFresh(true)}
+            className="btn btn-s"
+            onClick={() => demo('client')}
+            disabled={loading}
           >
-            ¿Otra persona va a probar aquí? Empezar con datos nuevos
+            Ingresar como cliente
+          </button>
+          <button
+            type="button"
+            className="btn btn-s"
+            onClick={() => demo('seller')}
+            disabled={loading}
+          >
+            Ingresar como vendedor
           </button>
         </div>
         <p className="muted" style={{ textAlign: 'center' }}>
@@ -174,33 +162,7 @@ export function Login() {
             Crear cuenta
           </Link>
         </p>
-        <Alert kind="i" title="Cuentas demo">
-          Cliente: mayra@correo.com · Vendedor: vendedor@namnam.com. La contraseña
-          es namnam123.
-        </Alert>
       </div>
-
-      {confirmFresh ? (
-        <Sheet
-          title="¿Empezar con datos nuevos?"
-          onClose={() => setConfirmFresh(false)}
-          footer={
-            <>
-              <button type="button" className="btn btn-s" onClick={() => setConfirmFresh(false)}>
-                Cancelar
-              </button>
-              <button type="button" className="btn btn-p" onClick={startFreshSpace}>
-                Sí, empezar de nuevo
-              </button>
-            </>
-          }
-        >
-          <p className="muted" style={{ color: 'var(--texto)', fontSize: 15 }}>
-            Las cuentas de prueba vuelven a como estaban al principio: pedidos,
-            catálogo, horarios y perfil. Lo que hiciste en este navegador se pierde.
-          </p>
-        </Sheet>
-      ) : null}
     </div>
   );
 }
