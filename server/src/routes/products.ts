@@ -9,6 +9,7 @@ import mongoose from 'mongoose';
 import { Business, Product } from '../models.js';
 import { fail, requireAuth, requireRole, wrap } from '../auth.js';
 import { visibleIds } from './businesses.js';
+import { spaceOf } from '../space.js';
 
 const router = Router();
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -51,16 +52,17 @@ async function myProduct(req) {
 router.get('/', wrap(async (req, res) => {
   const { q = '', type = 'products', sort = 'cercano', maxPrice } = req.query;
   const rx = new RegExp(escapeRegex(String(q).trim()), 'i');
-  const visible = await visibleIds();
+  const space = spaceOf(req);
+  const visible = await visibleIds(space);
 
   if (type === 'businesses') {
     // Negocios por su nombre o rubro, o porque venden algo que coincide.
-    const selling = await Product.distinct('business', { active: true, $or: [{ name: rx }, { category: rx }] });
-    const businesses = await Business.find({ _id: { $in: visible }, $or: [{ name: rx }, { rubro: rx }, { _id: { $in: selling } }] });
+    const selling = await Product.distinct('business', { active: true, space, $or: [{ name: rx }, { category: rx }] });
+    const businesses = await Business.find({ space, _id: { $in: visible }, $or: [{ name: rx }, { rubro: rx }, { _id: { $in: selling } }] });
     return res.json({ businesses: businesses.sort((a, b) => a.distanceKm - b.distanceKm) });
   }
 
-  let products = await Product.find({ active: true, business: { $in: visible }, $or: [{ name: rx }, { category: rx }, { description: rx }] }).populate('business');
+  let products = await Product.find({ active: true, space, business: { $in: visible }, $or: [{ name: rx }, { category: rx }, { description: rx }] }).populate('business');
   if (maxPrice) products = products.filter((p) => fromPrice(p) <= Number(maxPrice));
   const results = products.map((p) => p.toJSON());
   if (sort === 'barato') results.sort((a, b) => fromPrice(a) - fromPrice(b));
@@ -70,14 +72,15 @@ router.get('/', wrap(async (req, res) => {
 }));
 
 router.get('/:id', wrap(async (req, res) => {
-  const product = mongoose.isValidObjectId(req.params.id) && (await Product.findById(req.params.id).populate('business'));
+  const product = mongoose.isValidObjectId(req.params.id) &&
+    (await Product.findOne({ _id: req.params.id, space: spaceOf(req) }).populate('business'));
   if (!product || !product.active || !product.business) fail(404, 'Producto no encontrado.');
   res.json({ product });
 }));
 
 router.post('/', requireAuth, requireRole('seller'), wrap(async (req, res) => {
   if (!req.user.business) fail(403, 'Primero crea tu negocio.');
-  const product = await Product.create({ ...productFields(req.body || {}), business: req.user.business });
+  const product = await Product.create({ ...productFields(req.body || {}), business: req.user.business, space: req.user.space || '' });
   res.status(201).json({ product });
 }));
 

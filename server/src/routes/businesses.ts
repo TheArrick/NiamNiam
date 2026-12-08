@@ -10,16 +10,18 @@ import { Business, Order, Product } from '../models.js';
 import { fail, requireAuth, requireRole, wrap } from '../auth.js';
 import { ACTIVE, addDays, available, dayCheck, hoursOn, slotsFor } from '../rules.js';
 import { digits, uniqueSlug } from './auth.js';
+import { spaceOf } from '../space.js';
 
 const router = Router();
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Un negocio aparece en el catálogo cuando tiene al menos un producto. */
-export const visibleIds = () => Product.distinct('business', { active: true });
+export const visibleIds = (space = '') => Product.distinct('business', { active: true, space });
 
 /* ---------- rutas ---------- */
 router.get('/', wrap(async (req, res) => {
-  const filter: any = { _id: { $in: await visibleIds() } };
+  const space = spaceOf(req);
+  const filter: any = { space, _id: { $in: await visibleIds(space) } };
   if (req.query.rubro && req.query.rubro !== 'Todos') filter.rubro = req.query.rubro;
   if (req.query.q) filter.name = new RegExp(escapeRegex(req.query.q), 'i');
   const businesses = await Business.find(filter).sort({ distanceKm: 1 });
@@ -33,29 +35,30 @@ router.get('/mine', requireAuth, requireRole('seller'), wrap(async (req, res) =>
   res.json({ business, products, visible: products.length > 0 });
 }));
 
-async function findBusiness(idOrSlug) {
+/** Negocio por id o slug, solo dentro del espacio de quien lo pide. */
+async function findBusiness(idOrSlug, space = '') {
   const business = mongoose.isValidObjectId(idOrSlug)
-    ? await Business.findById(idOrSlug)
-    : await Business.findOne({ slug: String(idOrSlug).toLowerCase() });
+    ? await Business.findOne({ _id: idOrSlug, space })
+    : await Business.findOne({ slug: String(idOrSlug).toLowerCase(), space });
   if (!business) fail(404, 'Negocio no encontrado.');
   return business;
 }
 
 router.get('/:id', wrap(async (req, res) => {
-  const business = await findBusiness(req.params.id);
+  const business = await findBusiness(req.params.id, spaceOf(req));
   const products = await Product.find({ business: business._id, active: true }).sort({ recommended: -1, createdAt: 1 });
   res.json({ business, products });
 }));
 
 router.patch('/:id', requireAuth, requireRole('seller'), wrap(async (req, res) => {
-  const business = await findBusiness(req.params.id);
+  const business = await findBusiness(req.params.id, spaceOf(req));
   if (String(business.owner) !== String(req.user._id)) fail(403, 'No puedes editar este negocio.');
   const body = req.body || {};
 
   if (body.name !== undefined) {
     if (!String(body.name).trim()) fail(400, 'Escribe el nombre del negocio.');
     business.name = String(body.name).trim();
-    business.slug = await uniqueSlug(body.name, business._id);
+    business.slug = await uniqueSlug(body.name, business._id, business.space || '');
   }
   if (body.phone !== undefined) business.phone = digits(body.phone);
   for (const key of ['rubro', 'description', 'art', 'photo', 'week', 'exceptions', 'categories']) {
@@ -79,7 +82,7 @@ router.patch('/:id', requireAuth, requireRole('seller'), wrap(async (req, res) =
 }));
 
 router.post('/:id/availability', wrap(async (req, res) => {
-  const business = await findBusiness(req.params.id);
+  const business = await findBusiness(req.params.id, spaceOf(req));
   const wanted = Array.isArray(req.body?.items) ? req.body.items : [];
   const products = await Product.find({
     _id: { $in: wanted.map((i) => i.product).filter(mongoose.isValidObjectId) },

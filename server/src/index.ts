@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { app } from './app.js';
 import { CLIENT_ORIGINS, IS_PROD, MONGODB_URI, PORT } from './config.js';
+import { migrateSpaces } from './space.js';
 
 // En producción no se arranca con valores de desarrollo.
 if (IS_PROD) {
@@ -14,6 +15,7 @@ if (IS_PROD) {
 try {
   await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 12000 });
   console.log('✓ Conectado a MongoDB');
+  await migrateSpaces();
 } catch (error: any) {
   console.error('✗ No se pudo conectar a MongoDB:', error.message);
   console.error(`  URI: ${MONGODB_URI.replace(/\/\/[^@]+@/, '//***@')}`);

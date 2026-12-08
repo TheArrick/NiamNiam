@@ -6,6 +6,8 @@ import authRoutes from './routes/auth.js';
 import businessRoutes from './routes/businesses.js';
 import productRoutes from './routes/products.js';
 import orderRoutes from './routes/orders.js';
+import { attachUser } from './auth.js';
+import { ensureSpace } from './space.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -21,6 +23,9 @@ app.use(express.json({ limit: '2mb' }));
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' });
 });
+
+// Quién pide (si trae sesión) y su copia de los datos lista antes de cada ruta.
+app.use('/api', attachUser, ensureSpace);
 
 app.use('/api', authRoutes); // /auth/register, /auth/login, /users/me
 app.use('/api/businesses', businessRoutes);

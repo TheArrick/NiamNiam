@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
-import { Alert, ErrorBanner, Field } from '../components/UI';
+import { Alert, ErrorBanner, Field, Sheet } from '../components/UI';
 import { useAuth } from '../context/AuthContext';
 import { DEMO } from '../lib/constants';
+import { startFreshSpace } from '../lib/api';
 
 export function Login() {
   const { user, login } = useAuth();
@@ -14,6 +15,12 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmFresh, setConfirmFresh] = useState(false);
+
+  // Enlace para una persona nueva en un navegador ya usado: /login?nueva
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has('nueva')) startFreshSpace();
+  }, [location.search]);
 
   if (user) {
     const from = (location.state as any)?.from;
@@ -152,6 +159,14 @@ export function Login() {
               Vendedor
             </button>
           </div>
+          <button
+            type="button"
+            className="link"
+            style={{ alignSelf: 'center', fontSize: 14 }}
+            onClick={() => setConfirmFresh(true)}
+          >
+            ¿Otra persona va a probar aquí? Empezar con datos nuevos
+          </button>
         </div>
         <p className="muted" style={{ textAlign: 'center' }}>
           ¿No tienes cuenta?{' '}
@@ -164,6 +179,28 @@ export function Login() {
           es namnam123.
         </Alert>
       </div>
+
+      {confirmFresh ? (
+        <Sheet
+          title="¿Empezar con datos nuevos?"
+          onClose={() => setConfirmFresh(false)}
+          footer={
+            <>
+              <button type="button" className="btn btn-s" onClick={() => setConfirmFresh(false)}>
+                Cancelar
+              </button>
+              <button type="button" className="btn btn-p" onClick={startFreshSpace}>
+                Sí, empezar de nuevo
+              </button>
+            </>
+          }
+        >
+          <p className="muted" style={{ color: 'var(--texto)', fontSize: 15 }}>
+            Las cuentas de prueba vuelven a como estaban al principio: pedidos,
+            catálogo, horarios y perfil. Lo que hiciste en este navegador se pierde.
+          </p>
+        </Sheet>
+      ) : null}
     </div>
   );
 }

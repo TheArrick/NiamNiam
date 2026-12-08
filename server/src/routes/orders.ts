@@ -54,7 +54,8 @@ router.get('/:id', wrap(async (req, res) => {
 
 router.post('/', requireRole('client'), wrap(async (req, res) => {
   const { items: wanted, date, time, mode = 'local', pickupLocationId, deliveryAddressId } = req.body || {};
-  const business = mongoose.isValidObjectId(req.body?.business) && (await Business.findById(req.body.business));
+  const space = req.user.space || '';
+  const business = mongoose.isValidObjectId(req.body?.business) && (await Business.findOne({ _id: req.body.business, space }));
   if (!business) fail(404, 'Negocio no encontrado.');
   if (!Array.isArray(wanted) || !wanted.length) fail(400, 'Tu carrito está vacío.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) fail(400, 'Elige la fecha de retiro.');
@@ -90,8 +91,10 @@ router.post('/', requireRole('client'), wrap(async (req, res) => {
     pickupLocation = business.locations.id(pickupLocationId) || business.locations[0] || null;
   }
 
-  const last = await Order.findOne().sort({ number: -1 }).select('number');
+  // Cada espacio numera sus pedidos por separado.
+  const last = await Order.findOne({ space }).sort({ number: -1 }).select('number');
   const order = await Order.create({
+    space,
     number: (last?.number || 1000) + 1,
     client: req.user._id,
     clientName,

@@ -26,6 +26,37 @@ export const setToken = (token) => {
   else localStorage.removeItem(TOKEN_KEY);
 };
 
+// Copia de datos de este navegador. La app es un prototipo para pruebas de
+// usabilidad: cada visitante trabaja en su propia copia de los datos de
+// ejemplo (su pedido N.° 1042, su Dulce Hogar…), así varias personas pueden
+// probar a la vez, como cliente o como vendedor, sin pisarse.
+const SPACE_KEY = 'namnam.space';
+const newSpaceId = () => {
+  const random = crypto?.getRandomValues
+    ? Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => (n % 36).toString(36)).join('')
+    : Math.random().toString(36).slice(2, 14).padEnd(12, '0');
+  return `v${random}`;
+};
+export const getSpace = () => {
+  let space = localStorage.getItem(SPACE_KEY);
+  if (!space || !/^v[a-z0-9]{8,32}$/.test(space)) {
+    space = newSpaceId();
+    localStorage.setItem(SPACE_KEY, space);
+  }
+  return space;
+};
+
+/**
+ * Empieza con datos nuevos en este navegador (otra persona va a probar):
+ * cierra la sesión, vacía el carrito y vuelve al ingreso con una copia limpia.
+ */
+export function startFreshSpace() {
+  localStorage.setItem(SPACE_KEY, newSpaceId());
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem('namnam.cart');
+  window.location.replace(`${import.meta.env.BASE_URL.replace(/\/+$/, '')}/login`);
+}
+
 export async function api(
   path,
   { method = 'GET', body, auth = true }: any = {}
@@ -41,6 +72,7 @@ export async function api(
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
+        'X-Namnam-Space': getSpace(),
       },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,

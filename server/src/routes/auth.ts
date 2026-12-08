@@ -8,6 +8,7 @@ import { Router } from 'express';
 import { RUBROS } from '../config.js';
 import { Business, Order, Product, User } from '../models.js';
 import { fail, requireAuth, signToken, wrap } from '../auth.js';
+import { spaceOf } from '../space.js';
 
 const router = Router();
 
@@ -26,17 +27,18 @@ export function slugify(value) {
   return String(value).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'negocio';
 }
-export async function uniqueSlug(name, exceptId = null) {
+/** Slug libre dentro del espacio (cada espacio de prueba tiene su propia Dulce Hogar). */
+export async function uniqueSlug(name, exceptId = null, space = '') {
   const base = slugify(name);
   for (let i = 1; ; i += 1) {
     const slug = i === 1 ? base : `${base}-${i}`;
-    const found = await Business.findOne({ slug, _id: { $ne: exceptId } });
+    const found = await Business.findOne({ slug, space, _id: { $ne: exceptId } });
     if (!found) return slug;
   }
 }
 
 /** Usuario con su negocio, como lo espera la app. */
-const userJSON = async (user) => (await user.populate('business')).toJSON();
+export const userJSON = async (user) => (await user.populate('business')).toJSON();
 
 router.post('/auth/register', wrap(async (req, res) => {
   const { role, name, password, businessName, rubro } = req.body || {};
@@ -49,14 +51,17 @@ router.post('/auth/register', wrap(async (req, res) => {
   checkPassword(password);
   checkPhone(phone);
   if (role === 'seller' && !String(businessName || '').trim()) fail(400, 'Escribe el nombre del negocio.');
-  if (await User.exists({ email })) fail(409, 'Ya existe una cuenta con ese correo.');
+  // La cuenta nueva vive en la copia de datos de este navegador.
+  const space = spaceOf(req);
+  if (await User.exists({ email, space })) fail(409, 'Ya existe una cuenta con ese correo.');
 
-  const user = new User({ name: String(name).trim(), email, phone, role, passwordHash: User.hashPassword(password) });
+  const user = new User({ space, name: String(name).trim(), email, phone, role, passwordHash: User.hashPassword(password) });
   if (role === 'seller') {
     const business = await Business.create({
+      space,
       owner: user._id,
       name: String(businessName).trim(),
-      slug: await uniqueSlug(businessName),
+      slug: await uniqueSlug(businessName, null, space),
       rubro: RUBROS.includes(rubro) ? rubro : 'Otro',
       phone,
       email,
@@ -70,7 +75,10 @@ router.post('/auth/register', wrap(async (req, res) => {
 
 router.post('/auth/login', wrap(async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
-  const user = await User.findOne({ email });
+  // Primero la cuenta de la copia de este navegador (mayra@correo.com de cada
+  // visitante); si no existe ahí, una cuenta de los datos de antes de los espacios.
+  const space = spaceOf(req);
+  const user = (await User.findOne({ email, space })) || (space ? await User.findOne({ email, space: '' }) : null);
   if (!user || !user.checkPassword(String(req.body?.password || ''))) {
     fail(401, 'El correo o la contraseña no son correctos.');
   }
@@ -92,7 +100,7 @@ router.patch('/users/me', requireAuth, wrap(async (req, res) => {
   if (body.email !== undefined) {
     const email = String(body.email).trim().toLowerCase();
     checkEmail(email);
-    if (await User.exists({ email, _id: { $ne: user._id } })) fail(409, 'Ya existe una cuenta con ese correo.');
+    if (await User.exists({ email, space: user.space || '', _id: { $ne: user._id } })) fail(409, 'Ya existe una cuenta con ese correo.');
     user.email = email;
   }
   if (body.phone !== undefined) {
