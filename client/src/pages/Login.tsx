@@ -135,23 +135,28 @@ export function Login() {
             {loading ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>
-        <div className="stack" style={{ gap: 10 }}>
-          <button
-            type="button"
-            className="btn btn-s"
-            onClick={() => demo('client')}
-            disabled={loading}
-          >
-            Ingresar como cliente
-          </button>
-          <button
-            type="button"
-            className="btn btn-d"
-            onClick={() => demo('seller')}
-            disabled={loading}
-          >
-            Ingresar como vendedor
-          </button>
+        <div className="stack">
+          <p style={{ margin: 0, font: '600 14px/20px var(--f)' }}>
+            Ingresar como cliente o vendedor
+          </p>
+          <div className="grid2">
+            <button
+              type="button"
+              className="btn btn-s"
+              onClick={() => demo('client')}
+              disabled={loading}
+            >
+              Cliente
+            </button>
+            <button
+              type="button"
+              className="btn btn-p"
+              onClick={() => demo('seller')}
+              disabled={loading}
+            >
+              Vendedor
+            </button>
+          </div>
         </div>
         <p className="muted" style={{ textAlign: 'center' }}>
           ¿No tienes cuenta?{' '}
