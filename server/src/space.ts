@@ -30,10 +30,21 @@ const ready = new Map<string, number>();
 const creating = new Map<string, Promise<void>>();
 
 async function create(space: string) {
-  if (!(await Space.exists({ _id: space }))) {
+  // Se crea si es nuevo, y también si quedó registrado pero sin datos (por
+  // ejemplo, porque alguien vació la base con un seed de una versión anterior).
+  const listed = await Space.exists({ _id: space });
+  if (listed && (await User.exists({ space }))) return;
+  try {
     await seedSpace(space);
-    await Space.updateOne({ _id: space }, { $set: { lastSeen: new Date() } }, { upsert: true });
+  } catch (error: any) {
+    // 11000 = registro repetido: quedaron índices únicos globales de antes de
+    // los espacios (un seed viejo los vuelve a crear). Se corrigen y se reintenta.
+    if (error?.code !== 11000) throw error;
+    console.warn('Índices viejos al crear un espacio; corrigiendo y reintentando.');
+    await migrateSpaces();
+    await seedSpace(space);
   }
+  await Space.updateOne({ _id: space }, { $set: { lastSeen: new Date() } }, { upsert: true });
 }
 
 /** Middleware: deja lista la copia del visitante antes de atender la ruta. */
